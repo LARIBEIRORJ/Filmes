@@ -9,6 +9,7 @@
   --velvet-deep: #4f0c17;
   --gold: #9a6f00;
   --gold-bright: #f0c24b;
+  --free: #1d6b47;
 
   --font-display: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
   --font-body: 'Instrument Sans', system-ui, sans-serif;
@@ -342,6 +343,46 @@ main > .status { padding-block: 6rem; }
 .cast-photo img { width: 100%; height: 100%; object-fit: cover; }
 .cast-name { margin: .6rem 0 0; font-weight: 600; line-height: 1.3; }
 .cast-role { margin: .15rem 0 0; font-size: .875rem; color: var(--muted); line-height: 1.35; }
+
+/* ---------- Onde assistir ---------- */
+
+.watch-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+.watch-group {
+  background: var(--surface);
+  border-radius: calc(var(--radius) * 2);
+  padding: 1.25rem 1.5rem 1.5rem;
+  border-top: 5px solid var(--velvet);
+}
+.watch-free { border-top-color: var(--free); }
+.watch-group h3 { font: 800 1.75rem/1 var(--font-display); margin-bottom: 1rem; }
+.watch-free h3 { color: var(--free); }
+.watch-paid h3 { color: var(--velvet); }
+.watch-group h4 {
+  margin: 1.25rem 0 .6rem;
+  font-size: .875rem; font-weight: 600; color: var(--muted);
+}
+.watch-group h3 + h4 { margin-top: 0; }
+
+.providers {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-wrap: wrap; gap: .75rem 1.5rem;
+}
+.provider { display: flex; align-items: center; gap: .6rem; font-weight: 500; line-height: 1.25; }
+.provider img { width: 2.5rem; height: 2.5rem; border-radius: 8px; flex: none; }
+.provider small { display: block; font-size: .75rem; font-weight: 400; color: var(--muted); }
+
+.watch-empty { margin: 0; color: var(--muted); }
+.watch-credit { margin: 1rem 0 0; font-size: .875rem; color: var(--muted); }
+.watch-credit a { color: var(--velvet); margin-left: .25rem; }
+
+@media (max-width: 760px) {
+  .watch-groups { grid-template-columns: 1fr; }
+}
 
 /* ---------- Chave da API ---------- */
 

@@ -2,7 +2,7 @@ import { tmdb, imageUrl, setCredential, ApiError } from './api.js';
 import { createFavorites } from './favorites.js';
 import {
   escapeHtml, releaseYear, formatRating, formatRuntime, formatDate,
-  brazilianCertification, pickTrailer,
+  brazilianCertification, pickTrailer, groupProviders,
 } from './format.js';
 
 const KEY_STORAGE = 'sessao:tmdb-chave';
@@ -76,6 +76,49 @@ function heroMarkup(movie) {
         <p class="hero-overview">${escapeHtml(movie.overview)}</p>
         <a class="btn btn-light" href="#/filme/${movie.id}">Ver detalhes</a>
       </div>
+    </section>`;
+}
+
+function providerListMarkup(providers) {
+  return `<ul class="providers">${providers.map((provider) => `
+    <li class="provider">
+      ${provider.logo ? `<img src="${imageUrl(provider.logo, 'w92')}" alt="" loading="lazy">` : ''}
+      <span>${escapeHtml(provider.name)}${provider.withAds ? '<small>Com anúncios</small>' : ''}</span>
+    </li>`).join('')}
+  </ul>`;
+}
+
+function watchMarkup(groups) {
+  const paid = [
+    ['Por assinatura', groups.subscription],
+    ['Para alugar', groups.rent],
+    ['Para comprar', groups.buy],
+  ].filter(([, providers]) => providers.length);
+  const available = groups.free.length || paid.length;
+
+  return `
+    <section class="detail-section watch" aria-labelledby="watch-title">
+      <h2 id="watch-title">Onde assistir no Brasil</h2>
+      ${available ? `
+        <div class="watch-groups">
+          <div class="watch-group watch-free">
+            <h3>Grátis</h3>
+            ${groups.free.length
+              ? providerListMarkup(groups.free)
+              : '<p class="watch-empty">Nenhuma plataforma oferece este filme de graça agora.</p>'}
+          </div>
+          <div class="watch-group watch-paid">
+            <h3>Pago</h3>
+            ${paid.length
+              ? paid.map(([label, providers]) => `<h4>${label}</h4>${providerListMarkup(providers)}`).join('')
+              : '<p class="watch-empty">Nenhuma opção paga no momento.</p>'}
+          </div>
+        </div>`
+        : '<p class="watch-empty">Este filme não está em nenhuma plataforma de streaming no Brasil agora.</p>'}
+      <p class="watch-credit">
+        Disponibilidade fornecida pelo <a href="https://www.justwatch.com/br" target="_blank" rel="noopener">JustWatch</a>.
+        ${groups.link ? `<a href="${escapeHtml(groups.link)}" target="_blank" rel="noopener">Abrir os links de cada plataforma no TMDB</a>` : ''}
+      </p>
     </section>`;
 }
 
@@ -204,6 +247,8 @@ async function renderDetail(id, token) {
           </div>
         </div>
       </div>
+
+      ${watchMarkup(groupProviders(movie['watch/providers']))}
 
       ${cast.length ? `
         <section class="detail-section">

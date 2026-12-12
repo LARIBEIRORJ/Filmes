@@ -64,7 +64,7 @@ export const tmdb = {
   search: (query, page = 1) => request('/search/movie', { query, include_adult: false, page }),
   details: (id) =>
     request(`/movie/${id}`, {
-      append_to_response: 'credits,videos,release_dates,recommendations',
+      append_to_response: 'credits,videos,release_dates,recommendations,watch/providers',
       include_video_language: 'pt,en',
     }),
 };

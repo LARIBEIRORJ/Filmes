@@ -2,8 +2,35 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   escapeHtml, releaseYear, formatRating, formatRuntime, formatDate,
-  brazilianCertification, pickTrailer,
+  brazilianCertification, pickTrailer, groupProviders,
 } from '../js/format.js';
+
+test('groupProviders separa grátis de pago, no Brasil', () => {
+  const provider = (id, name, priority) => ({ provider_id: id, provider_name: name, logo_path: `/${id}.png`, display_priority: priority });
+  const watch = { results: {
+    US: { flatrate: [provider(9, 'Só nos EUA', 1)] },
+    BR: {
+      link: 'https://www.themoviedb.org/movie/1/watch?locale=BR',
+      free: [provider(1, 'Grátis TV', 5)],
+      ads: [provider(2, 'Pluto TV', 2), provider(1, 'Grátis TV', 5)],
+      flatrate: [provider(8, 'Netflix', 3), provider(119, 'Prime Video', 1)],
+      rent: [provider(2, 'Apple TV', 4)],
+      buy: [provider(3, 'Amazon Video', 6)],
+    },
+  } };
+
+  const groups = groupProviders(watch);
+  assert.equal(groups.link, 'https://www.themoviedb.org/movie/1/watch?locale=BR');
+  assert.deepEqual(groups.free.map((p) => [p.name, Boolean(p.withAds)]), [['Pluto TV', true], ['Grátis TV', false]]);
+  assert.deepEqual(groups.subscription.map((p) => p.name), ['Prime Video', 'Netflix']);
+  assert.deepEqual(groups.rent.map((p) => p.name), ['Apple TV']);
+  assert.deepEqual(groups.buy.map((p) => p.logo), ['/3.png']);
+});
+
+test('groupProviders devolve listas vazias quando não há dados do país', () => {
+  assert.deepEqual(groupProviders({ results: {} }), { link: '', free: [], subscription: [], rent: [], buy: [] });
+  assert.deepEqual(groupProviders(undefined).free, []);
+});
 
 test('escapeHtml neutraliza HTML vindo da API', () => {
   assert.equal(escapeHtml('<b>"Tom & Jerry"</b>'), '&lt;b&gt;&quot;Tom &amp; Jerry&quot;&lt;/b&gt;');

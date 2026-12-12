@@ -35,6 +35,7 @@ O visual parte da sala de cinema: o fundo cinza-prata lembra a tela de projeçã
 - Busca por título
 - Filtro por gênero
 - Página de detalhes com sinopse, direção, elenco, duração, classificação indicativa brasileira, nota, trailer e recomendações
+- Onde assistir no Brasil, separando opções grátis (com ou sem anúncios) das pagas (assinatura, aluguel e compra), com dados do JustWatch
 - Favoritos salvos no `localStorage`
 - Paginação com "Carregar mais filmes"
 - URLs compartilháveis (`#/filme/603`, `#/busca/matrix`, `#/genero/28`)

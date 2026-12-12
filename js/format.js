@@ -33,6 +33,36 @@ export function brazilianCertification(releaseDates) {
   return br?.release_dates?.find((release) => release.certification)?.certification || '';
 }
 
+// Organiza as plataformas de streaming de um país (dados do JustWatch via TMDB)
+// em grátis (com ou sem anúncios) e pago (assinatura, aluguel, compra).
+export function groupProviders(watchProviders, country = 'BR') {
+  const region = watchProviders?.results?.[country] || {};
+
+  const read = (key, extra = {}) => (region[key] || []).map((provider) => ({
+    id: provider.provider_id,
+    name: provider.provider_name,
+    logo: provider.logo_path,
+    priority: provider.display_priority,
+    ...extra,
+  }));
+
+  // Uma plataforma pode aparecer em "free" e "ads"; fica a primeira ocorrência.
+  const unique = (providers) => {
+    const seen = new Set();
+    return providers
+      .filter((provider) => !seen.has(provider.id) && seen.add(provider.id))
+      .sort((a, b) => a.priority - b.priority);
+  };
+
+  return {
+    link: region.link || '',
+    free: unique([...read('free'), ...read('ads', { withAds: true })]),
+    subscription: unique(read('flatrate')),
+    rent: unique(read('rent')),
+    buy: unique(read('buy')),
+  };
+}
+
 // Prefere trailer dublado/legendado em português; senão, o primeiro do YouTube.
 export function pickTrailer(videos) {
   const youtube = (videos?.results || []).filter((video) => video.site === 'YouTube');
