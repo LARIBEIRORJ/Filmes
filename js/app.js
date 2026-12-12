@@ -1,0 +1,396 @@
+import { tmdb, imageUrl, setCredential, ApiError } from './api.js';
+import { createFavorites } from './favorites.js';
+import {
+  escapeHtml, releaseYear, formatRating, formatRuntime, formatDate,
+  brazilianCertification, pickTrailer,
+} from './format.js';
+
+const KEY_STORAGE = 'sessao:tmdb-chave';
+const MAX_PAGES = 500; // limite imposto pela API do TMDB
+
+const view = document.querySelector('#view');
+const genreBar = document.querySelector('#genres');
+const searchForm = document.querySelector('#search-form');
+const searchInput = document.querySelector('#search-input');
+
+const favorites = createFavorites();
+const movieCache = new Map(); // id -> resumo do filme, para o botão de favorito dos cartões
+let genres = [];
+let routeToken = 0; // descarta respostas de rotas que o usuário já deixou
+
+const LISTS = {
+  '': { title: 'Em alta nesta semana', load: (page) => tmdb.trending(page), hero: true },
+  'em-cartaz': { title: 'Em cartaz', load: (page) => tmdb.list('now_playing', page) },
+  'populares': { title: 'Populares', load: (page) => tmdb.list('popular', page) },
+  'melhores': { title: 'Mais bem avaliados', load: (page) => tmdb.list('top_rated', page) },
+  'em-breve': { title: 'Em breve', load: (page) => tmdb.list('upcoming', page) },
+};
+
+/* ---------- Ícones ---------- */
+
+const heartIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4.2 12.9A4.9 4.9 0 0 1 11.1 6l.9.9.9-.9a4.9 4.9 0 0 1 6.9 6.9Z"/></svg>';
+const starIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg>';
+
+/* ---------- Pedaços de interface ---------- */
+
+function posterMarkup(path, title, size = 'w342') {
+  const src = imageUrl(path, size);
+  return src
+    ? `<img src="${src}" alt="" loading="lazy" decoding="async">`
+    : `<span class="poster-fallback">${escapeHtml(title)}</span>`;
+}
+
+function cardMarkup(movie) {
+  movieCache.set(movie.id, movie);
+  const saved = favorites.has(movie.id);
+  return `
+    <li class="card">
+      <a class="card-link" href="#/filme/${movie.id}">
+        <div class="poster">${posterMarkup(movie.poster_path, movie.title)}</div>
+        <h3 class="card-title">${escapeHtml(movie.title)}</h3>
+        <p class="card-meta">
+          <span>${releaseYear(movie.release_date)}</span>
+          <span class="rating" aria-label="Nota ${formatRating(movie.vote_average)} de 10">${starIcon}${formatRating(movie.vote_average)}</span>
+        </p>
+      </a>
+      <button class="fav-toggle" type="button" data-fav="${movie.id}" aria-pressed="${saved}"
+        aria-label="${saved ? 'Remover dos favoritos' : 'Salvar nos favoritos'}: ${escapeHtml(movie.title)}">${heartIcon}</button>
+    </li>`;
+}
+
+function statusMarkup(message, { retry = false } = {}) {
+  return `
+    <div class="status" role="status">
+      <p>${escapeHtml(message)}</p>
+      ${retry ? '<button class="btn" type="button" data-retry>Tentar de novo</button>' : ''}
+    </div>`;
+}
+
+function heroMarkup(movie) {
+  return `
+    <section class="hero" aria-labelledby="hero-title">
+      <img class="hero-img" src="${imageUrl(movie.backdrop_path, 'w1280')}" alt="" onerror="this.remove()">
+      <div class="hero-body">
+        <p class="hero-kicker">O filme mais visto da semana</p>
+        <h2 class="hero-title" id="hero-title">${escapeHtml(movie.title)}</h2>
+        <p class="hero-overview">${escapeHtml(movie.overview)}</p>
+        <a class="btn btn-light" href="#/filme/${movie.id}">Ver detalhes</a>
+      </div>
+    </section>`;
+}
+
+/* ---------- Telas ---------- */
+
+function renderList({ title, subtitle = '', load, hero = false, emptyMessage }, token) {
+  view.innerHTML = `
+    <div id="hero-slot"></div>
+    <section class="listing">
+      <header class="listing-head">
+        <h1>${escapeHtml(title)}</h1>
+        ${subtitle ? `<p>${escapeHtml(subtitle)}</p>` : ''}
+      </header>
+      <ul class="grid" id="grid"></ul>
+      <div class="more" id="more"></div>
+    </section>`;
+
+  const grid = view.querySelector('#grid');
+  const more = view.querySelector('#more');
+  let page = 1;
+
+  async function loadPage() {
+    more.innerHTML = statusMarkup('Carregando filmes…');
+    try {
+      const data = await load(page);
+      if (token !== routeToken) return;
+
+      if (page === 1 && hero) {
+        const featured = data.results.find((movie) => movie.backdrop_path);
+        if (featured) view.querySelector('#hero-slot').innerHTML = heroMarkup(featured);
+      }
+      if (page === 1 && !data.results.length) {
+        more.innerHTML = statusMarkup(emptyMessage || 'Nenhum filme nesta lista por enquanto.');
+        return;
+      }
+
+      grid.insertAdjacentHTML('beforeend', data.results.map(cardMarkup).join(''));
+      const hasMore = page < Math.min(data.total_pages, MAX_PAGES);
+      more.innerHTML = hasMore ? '<button class="btn" type="button" data-more>Carregar mais filmes</button>' : '';
+      page += 1;
+    } catch (error) {
+      if (token !== routeToken) return;
+      if (handleAuthError(error)) return;
+      more.innerHTML = statusMarkup(error.message, { retry: true });
+    }
+  }
+
+  more.addEventListener('click', (event) => {
+    if (event.target.closest('[data-more], [data-retry]')) loadPage();
+  });
+  loadPage();
+}
+
+function renderFavorites() {
+  const list = favorites.all();
+  list.forEach((movie) => movieCache.set(movie.id, movie));
+  view.innerHTML = `
+    <section class="listing">
+      <header class="listing-head">
+        <h1>Favoritos</h1>
+        <p>${list.length ? `${list.length} ${list.length === 1 ? 'filme salvo' : 'filmes salvos'} neste navegador.` : ''}</p>
+      </header>
+      ${list.length
+        ? `<ul class="grid">${list.map(cardMarkup).join('')}</ul>`
+        : `<div class="status"><p>Você ainda não salvou nenhum filme. Toque no coração de um pôster para guardá-lo aqui.</p>
+           <a class="btn" href="#/">Ver filmes em alta</a></div>`}
+    </section>`;
+}
+
+async function renderDetail(id, token) {
+  view.innerHTML = statusMarkup('Carregando filme…');
+  let movie;
+  try {
+    movie = await tmdb.details(id);
+  } catch (error) {
+    if (token !== routeToken || handleAuthError(error)) return;
+    const message = error.status === 404 ? 'Este filme não existe no TMDB.' : error.message;
+    view.innerHTML = statusMarkup(message, { retry: error.status !== 404 });
+    view.querySelector('[data-retry]')?.addEventListener('click', () => renderDetail(id, token));
+    return;
+  }
+  if (token !== routeToken) return;
+
+  movieCache.set(movie.id, movie);
+  document.title = `${movie.title} · Sessão`;
+
+  const directors = (movie.credits?.crew || []).filter((person) => person.job === 'Director');
+  const cast = (movie.credits?.cast || []).slice(0, 12);
+  const trailer = pickTrailer(movie.videos);
+  const certification = brazilianCertification(movie.release_dates);
+  const recommendations = (movie.recommendations?.results || []).slice(0, 12);
+  const saved = favorites.has(movie.id);
+  const backdrop = imageUrl(movie.backdrop_path, 'w1280');
+
+  const facts = [
+    releaseYear(movie.release_date),
+    formatRuntime(movie.runtime),
+  ].filter(Boolean);
+
+  view.innerHTML = `
+    <article class="detail">
+      <div class="detail-banner">${backdrop ? `<img src="${backdrop}" alt="" onerror="this.remove()">` : ''}</div>
+      <div class="detail-body">
+        <div class="detail-poster poster">${posterMarkup(movie.poster_path, movie.title, 'w500')}</div>
+        <div class="detail-info">
+          <h1 class="detail-title">${escapeHtml(movie.title)}</h1>
+          ${movie.original_title !== movie.title ? `<p class="detail-original">Título original: ${escapeHtml(movie.original_title)}</p>` : ''}
+          <p class="detail-facts">
+            ${certification ? `<span class="certification" title="Classificação indicativa">${escapeHtml(certification)}</span>` : ''}
+            ${facts.map((fact) => `<span>${escapeHtml(fact)}</span>`).join('')}
+            <span class="rating">${starIcon}${formatRating(movie.vote_average)}<small>/10 · ${movie.vote_count.toLocaleString('pt-BR')} votos</small></span>
+          </p>
+          ${movie.genres.length ? `<ul class="detail-genres">${movie.genres.map((genre) =>
+            `<li><a class="chip" href="#/genero/${genre.id}">${escapeHtml(genre.name)}</a></li>`).join('')}</ul>` : ''}
+          ${movie.tagline ? `<p class="detail-tagline">${escapeHtml(movie.tagline)}</p>` : ''}
+          <p class="detail-overview">${escapeHtml(movie.overview || 'O TMDB ainda não tem sinopse em português para este filme.')}</p>
+          <dl class="detail-credits">
+            ${directors.length ? `<div><dt>Direção</dt><dd>${directors.map((person) => escapeHtml(person.name)).join(', ')}</dd></div>` : ''}
+            ${movie.release_date ? `<div><dt>Lançamento</dt><dd>${formatDate(movie.release_date)}</dd></div>` : ''}
+          </dl>
+          <div class="detail-actions">
+            ${trailer ? `<a class="btn" href="https://www.youtube.com/watch?v=${encodeURIComponent(trailer.key)}" target="_blank" rel="noopener">Assistir ao trailer</a>` : ''}
+            <button class="btn btn-outline fav-button" type="button" data-fav="${movie.id}" aria-pressed="${saved}">
+              ${heartIcon}<span>${saved ? 'Remover dos favoritos' : 'Salvar nos favoritos'}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      ${cast.length ? `
+        <section class="detail-section">
+          <h2>Elenco</h2>
+          <ul class="cast">${cast.map((person) => `
+            <li>
+              <div class="cast-photo">${imageUrl(person.profile_path, 'w185')
+                ? `<img src="${imageUrl(person.profile_path, 'w185')}" alt="" loading="lazy">`
+                : `<span aria-hidden="true">${escapeHtml(person.name.charAt(0))}</span>`}</div>
+              <p class="cast-name">${escapeHtml(person.name)}</p>
+              <p class="cast-role">${escapeHtml(person.character)}</p>
+            </li>`).join('')}
+          </ul>
+        </section>` : ''}
+
+      ${recommendations.length ? `
+        <section class="detail-section">
+          <h2>Quem gostou também viu</h2>
+          <ul class="grid">${recommendations.map(cardMarkup).join('')}</ul>
+        </section>` : ''}
+    </article>`;
+}
+
+function renderKeyForm(errorMessage = '') {
+  genreBar.hidden = true;
+  view.innerHTML = `
+    <section class="key-panel">
+      <h1>Conecte sua chave do TMDB</h1>
+      <p>O catálogo busca os filmes direto no TMDB. Para isso, ele precisa de uma chave de acesso gratuita.
+        Crie a sua em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a>
+        e cole aqui a <strong>Chave da API</strong> ou o <strong>Token de leitura da API</strong>.</p>
+      <form id="key-form" class="key-form">
+        <label for="key-input">Chave ou token</label>
+        <input id="key-input" type="password" autocomplete="off" spellcheck="false" required>
+        ${errorMessage ? `<p class="form-error" role="alert">${escapeHtml(errorMessage)}</p>` : ''}
+        <button class="btn" type="submit">Salvar chave</button>
+        <p class="hint">A chave fica salva só neste navegador.</p>
+      </form>
+    </section>`;
+
+  const form = view.querySelector('#key-form');
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const value = form.querySelector('#key-input').value.trim();
+    const button = form.querySelector('button');
+    button.disabled = true;
+    button.textContent = 'Verificando…';
+    setCredential(value);
+    try {
+      await tmdb.validate();
+      localStorage.setItem(KEY_STORAGE, value);
+      start();
+    } catch (error) {
+      renderKeyForm(error.status === 401 ? 'O TMDB não reconheceu essa chave. Confira se copiou o valor inteiro.' : error.message);
+    }
+  });
+  form.querySelector('#key-input').focus();
+}
+
+/* ---------- Gêneros ---------- */
+
+async function loadGenres() {
+  try {
+    ({ genres } = await tmdb.genres());
+    genreBar.innerHTML = `<ul>${genres.map((genre) =>
+      `<li><a class="chip" href="#/genero/${genre.id}">${escapeHtml(genre.name)}</a></li>`).join('')}</ul>`;
+    genreBar.hidden = false;
+    markActiveLinks();
+  } catch (error) {
+    handleAuthError(error); // sem gêneros o resto do app continua funcionando
+  }
+}
+
+/* ---------- Rotas ---------- */
+
+function currentRoute() {
+  const [name = '', param = ''] = location.hash.replace(/^#\/?/, '').split('/');
+  return { name, param: decodeURIComponent(param) };
+}
+
+function markActiveLinks() {
+  const hash = location.hash || '#/';
+  document.querySelectorAll('.main-nav a, .genres a').forEach((link) => {
+    const active = link.getAttribute('href') === hash;
+    if (active) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+}
+
+function route() {
+  const token = ++routeToken;
+  const { name, param } = currentRoute();
+  document.title = 'Sessão · Catálogo de filmes';
+  markActiveLinks();
+  if (name !== 'busca') searchInput.value = '';
+
+  if (name === 'filme' && /^\d+$/.test(param)) {
+    renderDetail(Number(param), token);
+  } else if (name === 'favoritos') {
+    renderFavorites();
+  } else if (name === 'busca' && param) {
+    searchInput.value = param;
+    renderList({
+      title: `Resultados para “${param}”`,
+      load: (page) => tmdb.search(param, page),
+      emptyMessage: `Nenhum filme encontrado para “${param}”. Confira a grafia ou tente o título original.`,
+    }, token);
+  } else if (name === 'genero' && param) {
+    const genre = genres.find((item) => String(item.id) === param);
+    renderList({
+      title: genre ? `Filmes de ${genre.name.toLowerCase()}` : 'Filmes por gênero',
+      subtitle: 'Ordenados por popularidade.',
+      load: (page) => tmdb.byGenre(param, page),
+    }, token);
+  } else {
+    renderList(LISTS[name] || LISTS[''], token);
+  }
+
+  window.scrollTo({ top: 0 });
+}
+
+/* ---------- Eventos globais ---------- */
+
+function handleAuthError(error) {
+  if (!(error instanceof ApiError) || error.status !== 401) return false;
+  localStorage.removeItem(KEY_STORAGE);
+  renderKeyForm('O TMDB recusou a chave salva. Informe uma chave válida para continuar.');
+  return true;
+}
+
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('[data-fav]');
+  if (!button) return;
+  const movie = movieCache.get(Number(button.dataset.fav));
+  if (!movie) return;
+
+  const saved = favorites.toggle(movie);
+  document.querySelectorAll(`[data-fav="${movie.id}"]`).forEach((el) => {
+    el.setAttribute('aria-pressed', String(saved));
+    const label = saved ? 'Remover dos favoritos' : 'Salvar nos favoritos';
+    const text = el.querySelector('span');
+    if (text) text.textContent = label;
+    else el.setAttribute('aria-label', `${label}: ${movie.title}`);
+  });
+  if (!saved && currentRoute().name === 'favoritos') renderFavorites();
+});
+
+searchForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const query = searchInput.value.trim();
+  if (query) location.hash = `#/busca/${encodeURIComponent(query)}`;
+});
+
+document.querySelector('#change-key').addEventListener('click', () => {
+  localStorage.removeItem(KEY_STORAGE);
+  window.removeEventListener('hashchange', route);
+  renderKeyForm();
+});
+
+/* ---------- Início ---------- */
+
+async function readKey() {
+  const saved = localStorage.getItem(KEY_STORAGE);
+  if (saved) return saved;
+  try {
+    // js/config.js é opcional e fica fora do Git (veja js/config.example.js).
+    const config = await import('./config.js');
+    return config.TMDB_KEY || '';
+  } catch {
+    return '';
+  }
+}
+
+function start() {
+  window.removeEventListener('hashchange', route);
+  window.addEventListener('hashchange', route);
+  route();
+  loadGenres().then(() => {
+    // O título da página de gênero depende da lista de gêneros.
+    if (currentRoute().name === 'genero') route();
+  });
+}
+
+const key = await readKey();
+if (key) {
+  setCredential(key);
+  start();
+} else {
+  renderKeyForm();
+}

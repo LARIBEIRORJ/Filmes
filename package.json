@@ -1,0 +1,11 @@
+{
+  "name": "sessao-catalogo-de-filmes",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Catálogo de filmes com a API do TMDB, em HTML, CSS e JavaScript puro.",
+  "type": "module",
+  "scripts": {
+    "start": "npx --yes serve . -l 5500",
+    "test": "node --test tests/"
+  }
+}
