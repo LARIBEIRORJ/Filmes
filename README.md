@@ -2,6 +2,12 @@
 
 > Catálogo de filmes feito com HTML, CSS e JavaScript puro, com dados da API do [TMDB](https://www.themoviedb.org/).
 
+[![Testes e deploy](https://github.com/LARIBEIRORJ/Filmes/actions/workflows/pages.yml/badge.svg)](https://github.com/LARIBEIRORJ/Filmes/actions/workflows/pages.yml)
+
+**Veja online: [laribeirorj.github.io/Filmes](https://laribeirorj.github.io/Filmes/)**
+
+No primeiro acesso, o site pede uma chave gratuita da API do TMDB ([veja como conseguir](#chave-da-api-do-tmdb)).
+
 ## Sumário
 
 - [Sobre](#sobre)
@@ -48,8 +54,8 @@ O visual parte da sala de cinema: o fundo cinza-prata lembra a tela de projeçã
 Como o app usa módulos ES, ele precisa ser servido por HTTP. Abrir o `index.html` direto com duplo clique não funciona. Use qualquer uma destas opções:
 
 ```bash
-git clone <url-do-repositorio>
-cd <nome-da-pasta>
+git clone https://github.com/LARIBEIRORJ/Filmes.git
+cd Filmes
 
 # com Node.js
 npm start              # abre em http://localhost:5500
