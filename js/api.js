@@ -61,6 +61,18 @@ export const tmdb = {
   list: (kind, page = 1) => request(`/movie/${kind}`, { page, region: 'BR' }),
   byGenre: (genreId, page = 1) =>
     request('/discover/movie', { with_genres: genreId, sort_by: 'popularity.desc', include_adult: false, page }),
+  // Disponíveis de graça (com ou sem anúncios) em alguma plataforma no Brasil.
+  free: (page = 1) =>
+    request('/discover/movie', {
+      watch_region: 'BR', with_watch_monetization_types: 'free|ads',
+      sort_by: 'popularity.desc', include_adult: false, page,
+    }),
+  // Ainda não lançados: estreia original a partir de `fromDate` (AAAA-MM-DD).
+  upcoming: (fromDate, page = 1) =>
+    request('/discover/movie', {
+      'primary_release_date.gte': fromDate,
+      sort_by: 'popularity.desc', include_adult: false, page,
+    }),
   search: (query, page = 1) => request('/search/movie', { query, include_adult: false, page }),
   details: (id) =>
     request(`/movie/${id}`, {

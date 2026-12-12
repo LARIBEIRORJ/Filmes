@@ -32,6 +32,8 @@ O visual parte da sala de cinema: o fundo cinza-prata lembra a tela de projeçã
 ## Funcionalidades
 
 - Listas de filmes em alta na semana, em cartaz, populares, mais bem avaliados e em breve (no Brasil)
+- Lista de filmes grátis: os que dá para ver de graça em alguma plataforma no Brasil, com ou sem anúncios
+- Filmes ainda não lançados ficam num bloco separado em todas as listas, com a data de estreia no pôster
 - Busca por título
 - Filtro por gênero
 - Página de detalhes com sinopse, direção, elenco, duração, classificação indicativa brasileira, nota, trailer e recomendações

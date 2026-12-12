@@ -3,6 +3,7 @@ import { createFavorites } from './favorites.js';
 import {
   escapeHtml, releaseYear, formatRating, formatRuntime, formatDate,
   brazilianCertification, pickTrailer, groupProviders,
+  localIsoDate, addDays, isReleased, splitByRelease, formatPremiere,
 } from './format.js';
 
 const KEY_STORAGE = 'sessao:tmdb-chave';
@@ -23,7 +24,17 @@ const LISTS = {
   'em-cartaz': { title: 'Em cartaz', load: (page) => tmdb.list('now_playing', page) },
   'populares': { title: 'Populares', load: (page) => tmdb.list('popular', page) },
   'melhores': { title: 'Mais bem avaliados', load: (page) => tmdb.list('top_rated', page) },
-  'em-breve': { title: 'Em breve', load: (page) => tmdb.list('upcoming', page) },
+  'em-breve': {
+    title: 'Em breve',
+    subtitle: 'Filmes que ainda vão estrear, dos mais aguardados para os menos.',
+    load: (page) => tmdb.upcoming(addDays(localIsoDate(), 1), page),
+    split: false,
+  },
+  'gratis': {
+    title: 'Grátis para assistir',
+    subtitle: 'Filmes que você pode ver de graça em alguma plataforma no Brasil, com ou sem anúncios.',
+    load: (page) => tmdb.free(page),
+  },
 };
 
 /* ---------- Ícones ---------- */
@@ -43,10 +54,13 @@ function posterMarkup(path, title, size = 'w342') {
 function cardMarkup(movie) {
   movieCache.set(movie.id, movie);
   const saved = favorites.has(movie.id);
+  const premiere = isReleased(movie.release_date)
+    ? ''
+    : `<span class="premiere">${escapeHtml(formatPremiere(movie.release_date))}</span>`;
   return `
     <li class="card">
       <a class="card-link" href="#/filme/${movie.id}">
-        <div class="poster">${posterMarkup(movie.poster_path, movie.title)}</div>
+        <div class="poster">${posterMarkup(movie.poster_path, movie.title)}${premiere}</div>
         <h3 class="card-title">${escapeHtml(movie.title)}</h3>
         <p class="card-meta">
           <span>${releaseYear(movie.release_date)}</span>
@@ -71,7 +85,7 @@ function heroMarkup(movie) {
     <section class="hero" aria-labelledby="hero-title">
       <img class="hero-img" src="${imageUrl(movie.backdrop_path, 'w1280')}" alt="" onerror="this.remove()">
       <div class="hero-body">
-        <p class="hero-kicker">O filme mais visto da semana</p>
+        <p class="hero-kicker">Destaque da semana</p>
         <h2 class="hero-title" id="hero-title">${escapeHtml(movie.title)}</h2>
         <p class="hero-overview">${escapeHtml(movie.overview)}</p>
         <a class="btn btn-light" href="#/filme/${movie.id}">Ver detalhes</a>
@@ -88,7 +102,7 @@ function providerListMarkup(providers) {
   </ul>`;
 }
 
-function watchMarkup(groups) {
+function watchMarkup(groups, movie) {
   const paid = [
     ['Por assinatura', groups.subscription],
     ['Para alugar', groups.rent],
@@ -114,7 +128,9 @@ function watchMarkup(groups) {
               : '<p class="watch-empty">Nenhuma opção paga no momento.</p>'}
           </div>
         </div>`
-        : '<p class="watch-empty">Este filme não está em nenhuma plataforma de streaming no Brasil agora.</p>'}
+        : `<p class="watch-empty">${isReleased(movie.release_date)
+          ? 'Este filme não está em nenhuma plataforma de streaming no Brasil agora.'
+          : `Este filme ainda não estreou${movie.release_date ? ` (estreia em ${formatDate(movie.release_date)})` : ''}. As plataformas aparecem aqui quando ele for lançado.`}</p>`}
       <p class="watch-credit">
         Disponibilidade fornecida pelo <a href="https://www.justwatch.com/br" target="_blank" rel="noopener">JustWatch</a>.
         ${groups.link ? `<a href="${escapeHtml(groups.link)}" target="_blank" rel="noopener">Abrir os links de cada plataforma no TMDB</a>` : ''}
@@ -124,7 +140,8 @@ function watchMarkup(groups) {
 
 /* ---------- Telas ---------- */
 
-function renderList({ title, subtitle = '', load, hero = false, emptyMessage }, token) {
+// split: filmes ainda não lançados vão para um bloco separado, abaixo dos lançados.
+function renderList({ title, subtitle = '', load, hero = false, split = true, emptyMessage }, token) {
   view.innerHTML = `
     <div id="hero-slot"></div>
     <section class="listing">
@@ -132,11 +149,18 @@ function renderList({ title, subtitle = '', load, hero = false, emptyMessage }, 
         <h1>${escapeHtml(title)}</h1>
         ${subtitle ? `<p>${escapeHtml(subtitle)}</p>` : ''}
       </header>
+      <h2 class="listing-subhead" id="released-title" hidden>Já lançados</h2>
       <ul class="grid" id="grid"></ul>
+      <section class="upcoming-block" id="upcoming" aria-labelledby="upcoming-title" hidden>
+        <h2 class="listing-subhead" id="upcoming-title">Ainda não lançados</h2>
+        <p class="listing-note">Filmes desta lista que ainda não estrearam.</p>
+        <ul class="grid" id="grid-upcoming"></ul>
+      </section>
       <div class="more" id="more"></div>
     </section>`;
 
   const grid = view.querySelector('#grid');
+  const upcomingGrid = view.querySelector('#grid-upcoming');
   const more = view.querySelector('#more');
   let page = 1;
 
@@ -146,8 +170,15 @@ function renderList({ title, subtitle = '', load, hero = false, emptyMessage }, 
       const data = await load(page);
       if (token !== routeToken) return;
 
+      const today = localIsoDate();
+      const { released, upcoming } = split
+        ? splitByRelease(data.results, today)
+        : { released: data.results, upcoming: [] };
+
       if (page === 1 && hero) {
-        const featured = data.results.find((movie) => movie.backdrop_path);
+        // Prefere destacar um filme que já dá para assistir.
+        const featured = released.find((movie) => movie.backdrop_path)
+          || data.results.find((movie) => movie.backdrop_path);
         if (featured) view.querySelector('#hero-slot').innerHTML = heroMarkup(featured);
       }
       if (page === 1 && !data.results.length) {
@@ -155,7 +186,12 @@ function renderList({ title, subtitle = '', load, hero = false, emptyMessage }, 
         return;
       }
 
-      grid.insertAdjacentHTML('beforeend', data.results.map(cardMarkup).join(''));
+      grid.insertAdjacentHTML('beforeend', released.map(cardMarkup).join(''));
+      upcomingGrid.insertAdjacentHTML('beforeend', upcoming.map(cardMarkup).join(''));
+      const hasUpcoming = upcomingGrid.children.length > 0;
+      view.querySelector('#upcoming').hidden = !hasUpcoming;
+      // O título "Já lançados" só faz sentido quando existem os dois blocos.
+      view.querySelector('#released-title').hidden = !(hasUpcoming && grid.children.length);
       const hasMore = page < Math.min(data.total_pages, MAX_PAGES);
       more.innerHTML = hasMore ? '<button class="btn" type="button" data-more>Carregar mais filmes</button>' : '';
       page += 1;
@@ -248,7 +284,7 @@ async function renderDetail(id, token) {
         </div>
       </div>
 
-      ${watchMarkup(groupProviders(movie['watch/providers']))}
+      ${watchMarkup(groupProviders(movie['watch/providers']), movie)}
 
       ${cast.length ? `
         <section class="detail-section">

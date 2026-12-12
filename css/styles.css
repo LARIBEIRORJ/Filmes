@@ -270,6 +270,28 @@ h1, h2, h3 { margin: 0; }
 .fav-toggle[aria-pressed="true"] svg { fill: currentColor; }
 .fav-toggle:hover { transform: scale(1.08); }
 
+.poster { position: relative; }
+.premiere {
+  position: absolute; left: .5rem; bottom: .5rem; right: .5rem;
+  width: fit-content;
+  padding: .3rem .55rem;
+  border-radius: 4px;
+  background: var(--ink); color: #fff;
+  font-size: .8125rem; font-weight: 600; line-height: 1.2;
+}
+
+.listing-subhead {
+  font: 800 clamp(1.6rem, 3.2vw, 2.1rem)/1 var(--font-display);
+  margin-bottom: 1.25rem;
+}
+.upcoming-block {
+  margin-top: 3.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid rgb(27 32 48 / .15);
+}
+.upcoming-block .listing-subhead { margin-bottom: .35rem; }
+.listing-note { margin: 0 0 1.5rem; color: var(--muted); }
+
 .more { display: flex; justify-content: center; margin-top: 2.5rem; }
 
 .status { text-align: center; color: var(--muted); padding: 2rem 1rem; }

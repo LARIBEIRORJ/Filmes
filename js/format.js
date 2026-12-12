@@ -27,6 +27,43 @@ export function formatDate(date) {
   return date ? dateFormat.format(new Date(`${date}T00:00:00Z`)) : '';
 }
 
+/* ---------- Lançamento ---------- */
+
+const premiereFormat = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const premiereFormatWithYear = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+// Data de hoje no fuso de quem está usando, no formato da API (AAAA-MM-DD).
+export function localIsoDate(date = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+export function addDays(isoDate, days) {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+// Usa a data de estreia original do filme, a mesma mostrada nos cartões.
+// Filme sem data ainda não foi lançado.
+export function isReleased(releaseDate, today = localIsoDate()) {
+  return Boolean(releaseDate) && releaseDate <= today;
+}
+
+export function splitByRelease(movies, today = localIsoDate()) {
+  return {
+    released: movies.filter((movie) => isReleased(movie.release_date, today)),
+    upcoming: movies.filter((movie) => !isReleased(movie.release_date, today)),
+  };
+}
+
+export function formatPremiere(releaseDate, today = localIsoDate()) {
+  if (!releaseDate) return 'Sem data de estreia';
+  const date = new Date(`${releaseDate}T00:00:00Z`);
+  const format = releaseDate.slice(0, 4) === today.slice(0, 4) ? premiereFormat : premiereFormatWithYear;
+  return `Estreia ${format.format(date)}`;
+}
+
 // Classificação indicativa brasileira, quando o TMDB tiver.
 export function brazilianCertification(releaseDates) {
   const br = releaseDates?.results?.find((entry) => entry.iso_3166_1 === 'BR');

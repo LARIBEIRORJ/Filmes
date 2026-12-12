@@ -3,7 +3,43 @@ import assert from 'node:assert/strict';
 import {
   escapeHtml, releaseYear, formatRating, formatRuntime, formatDate,
   brazilianCertification, pickTrailer, groupProviders,
+  localIsoDate, addDays, isReleased, splitByRelease, formatPremiere,
 } from '../js/format.js';
+
+test('localIsoDate usa a data local no formato AAAA-MM-DD', () => {
+  assert.equal(localIsoDate(new Date(2026, 0, 5, 23, 30)), '2026-01-05');
+});
+
+test('addDays avança dias, virando mês e ano', () => {
+  assert.equal(addDays('2026-12-31', 1), '2027-01-01');
+  assert.equal(addDays('2026-02-28', 1), '2026-03-01');
+});
+
+test('isReleased: lançado até hoje; sem data conta como não lançado', () => {
+  assert.equal(isReleased('2026-12-12', '2026-12-12'), true);
+  assert.equal(isReleased('1999-03-31', '2026-12-12'), true);
+  assert.equal(isReleased('2026-12-13', '2026-12-12'), false);
+  assert.equal(isReleased('', '2026-12-12'), false);
+  assert.equal(isReleased(undefined, '2026-12-12'), false);
+});
+
+test('splitByRelease separa mantendo a ordem original', () => {
+  const movies = [
+    { id: 1, release_date: '2026-12-15' },
+    { id: 2, release_date: '2024-01-01' },
+    { id: 3, release_date: '' },
+    { id: 4, release_date: '2026-12-12' },
+  ];
+  const { released, upcoming } = splitByRelease(movies, '2026-12-12');
+  assert.deepEqual(released.map((m) => m.id), [2, 4]);
+  assert.deepEqual(upcoming.map((m) => m.id), [1, 3]);
+});
+
+test('formatPremiere mostra o ano só quando a estreia é em outro ano', () => {
+  assert.equal(formatPremiere('2026-12-15', '2026-12-12'), 'Estreia 15 de dez.');
+  assert.equal(formatPremiere('2027-03-11', '2026-12-12'), 'Estreia 11 de mar. de 2027');
+  assert.equal(formatPremiere('', '2026-12-12'), 'Sem data de estreia');
+});
 
 test('groupProviders separa grátis de pago, no Brasil', () => {
   const provider = (id, name, priority) => ({ provider_id: id, provider_name: name, logo_path: `/${id}.png`, display_priority: priority });
