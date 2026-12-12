@@ -1,0 +1,63 @@
+// Regras de segurança do Firestore do Sessão.
+// Publicar em: Firebase Console → Firestore Database → Regras.
+//
+// Estrutura:
+//   users/{uid}                 perfil (nome, e-mail, papel, bloqueio, datas)
+//   users/{uid}/favoritos/{id}  filmes favoritos da pessoa
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isSelf(userId) { return signedIn() && request.auth.uid == userId; }
+    function myProfilePath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+    function isActive() {
+      return signedIn() && exists(myProfilePath()) && get(myProfilePath()).data.blocked == false;
+    }
+    function isAdmin() { return isActive() && get(myProfilePath()).data.role == 'admin'; }
+    function validName(data) { return data.name is string && data.name.size() > 0 && data.name.size() <= 80; }
+
+    match /users/{userId} {
+      // Cada pessoa lê o próprio perfil; administradores leem todos.
+      allow read: if isSelf(userId) || isAdmin();
+
+      // Cadastro: só o próprio perfil, sempre como usuário comum e desbloqueado.
+      allow create: if isSelf(userId)
+        && request.resource.data.keys().hasOnly(
+             ['name', 'email', 'providers', 'role', 'blocked', 'emailVerified', 'createdAt', 'lastLoginAt'])
+        && validName(request.resource.data)
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'user'
+        && request.resource.data.blocked == false;
+
+      // A pessoa altera só nome e dados de acesso; nunca o papel nem o bloqueio.
+      // Administradores alteram só papel e bloqueio, e nunca de si mesmos
+      // (para ninguém se trancar fora do painel por engano).
+      allow update: if (
+          isSelf(userId)
+          && resource.data.blocked == false
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['name', 'lastLoginAt', 'providers', 'emailVerified'])
+          && validName(request.resource.data)
+        ) || (
+          isAdmin() && !isSelf(userId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'blocked'])
+          && request.resource.data.role in ['user', 'admin']
+          && request.resource.data.blocked is bool
+        );
+
+      // A pessoa pode excluir a própria conta; administradores removem registros de outros.
+      allow delete: if isSelf(userId) || (isAdmin() && !isSelf(userId));
+
+      match /favoritos/{movieId} {
+        // Administradores leem só para conseguir apagar o registro de alguém.
+        allow read: if isSelf(userId) || isAdmin();
+        allow create, update: if isSelf(userId) && isActive()
+          && request.resource.data.keys().hasOnly(
+               ['id', 'title', 'poster_path', 'release_date', 'vote_average', 'addedAt']);
+        allow delete: if isSelf(userId) || isAdmin();
+      }
+    }
+  }
+}

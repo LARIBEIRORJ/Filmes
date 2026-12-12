@@ -38,7 +38,9 @@ O visual parte da sala de cinema: o fundo cinza-prata lembra a tela de projeçã
 - Filtro por gênero
 - Página de detalhes com sinopse, direção, elenco, duração, classificação indicativa brasileira, nota, trailer e recomendações
 - Onde assistir no Brasil, separando opções grátis (com ou sem anúncios) das pagas (assinatura, aluguel e compra), com dados do JustWatch. Cada plataforma é um link: abre a busca da própria plataforma com o título do filme (Netflix, Prime Video, Apple TV, Globoplay, Paramount+, Looke, MUBI) ou, quando ela não aceita busca por link, a página do TMDB com o link direto
-- Favoritos salvos no `localStorage`
+- Favoritos salvos no navegador ou, para quem entra na conta, no Firestore, sincronizados entre aparelhos
+- Contas de usuário com Firebase Authentication: cadastro e login por e-mail e senha ou Google, botão para mostrar a senha, recuperação de senha por e-mail, confirmação de e-mail, troca de senha e exclusão da própria conta
+- Painel de administração: lista, busca e filtros de usuários, promoção a administrador e bloqueio de contas, com regras de segurança no Firestore
 - Paginação com "Carregar mais filmes"
 - URLs compartilháveis (`#/filme/603`, `#/busca/matrix`, `#/genero/28`)
 - Conteúdo em português (`language=pt-BR`)
@@ -50,6 +52,7 @@ O visual parte da sala de cinema: o fundo cinza-prata lembra a tela de projeçã
 - CSS moderno (grid, `clamp()`, `aspect-ratio`, variáveis CSS)
 - JavaScript (ES modules), sem dependências
 - [API v3 do TMDB](https://developer.themoviedb.org/docs)
+- [Firebase](https://firebase.google.com/) Authentication e Cloud Firestore (SDK web carregado da CDN)
 - Testes com o executor nativo do Node (`node --test`)
 
 ## Como rodar
@@ -89,6 +92,22 @@ O app aceita tanto a *Chave da API* (v3) quanto o *Token de leitura da API* (v4)
 
 > Num app sem back-end, a chave sempre fica visível para quem abre a página. Por isso, na versão publicada (GitHub Pages, por exemplo), o app pede a chave a cada visitante em vez de embutir a sua.
 
+## Contas de usuário (Firebase)
+
+O login usa um projeto do Firebase. A configuração em `js/firebase.js` é pública por natureza: ela identifica o projeto, e quem protege os dados são as regras em [`firestore.rules`](firestore.rules).
+
+Para usar com o seu próprio projeto:
+
+1. Crie um projeto no [console do Firebase](https://console.firebase.google.com).
+2. Em **Authentication → Método de login**, ative **E-mail/senha** e **Google**. Em **Configurações → Domínios autorizados**, adicione o domínio do site.
+3. Crie o **Firestore Database** em modo de produção e publique o conteúdo de `firestore.rules` na aba **Regras**.
+4. Registre um app Web e troque o `firebaseConfig` em `js/firebase.js`.
+5. Crie sua conta pelo site. Depois, no Firestore, abra `users/<seu uid>` e mude o campo `role` para `admin`. A partir daí, novos administradores são promovidos pelo próprio painel.
+
+**O que as regras garantem:** cada pessoa só lê e altera o próprio perfil e os próprios favoritos; ninguém consegue se promover a administrador nem se desbloquear; administradores alteram só papel e bloqueio de outras contas; contas bloqueadas não gravam dados.
+
+**Excluir contas:** o navegador só pode excluir a conta de quem está logado (o próprio usuário faz isso no perfil). Para excluir a conta de outra pessoa, o administrador a bloqueia no painel e a exclui no console do Firebase. Fazer isso direto pelo painel exige uma função no servidor (plano Blaze).
+
 ## Estrutura do projeto
 
 ```text
@@ -99,9 +118,17 @@ O app aceita tanto a *Chave da API* (v3) quanto o *Token de leitura da API* (v4)
 ├── js/
 │   ├── app.js            # rotas, telas e eventos
 │   ├── api.js            # cliente da API do TMDB
-│   ├── favorites.js      # favoritos no localStorage
+│   ├── favorites.js      # favoritos no navegador e na conta
 │   ├── format.js         # formatação (datas, notas, duração) e escape de HTML
+│   ├── firebase.js       # conexão com o Firebase
+│   ├── session.js        # login, perfil, favoritos da conta e operações de administração
+│   ├── account.js        # telas de entrar, cadastro, recuperação de senha e perfil
+│   ├── admin.js          # painel de administração de usuários
+│   ├── validation.js     # validação dos formulários e mensagens de erro em português
+│   ├── users.js          # filtros e formatação usados no painel
+│   ├── ui.js             # avisos rápidos na tela
 │   └── config.example.js # modelo do arquivo com a chave
+├── firestore.rules       # regras de segurança do banco
 ├── tests/                # testes unitários
 ├── .github/workflows/    # testes e deploy no GitHub Pages
 └── package.json          # scripts start e test
@@ -113,7 +140,7 @@ O app aceita tanto a *Chave da API* (v3) quanto o *Token de leitura da API* (v4)
 npm test
 ```
 
-Os testes cobrem a formatação dos dados (nota, duração, datas, classificação indicativa, escolha do trailer), o escape de HTML e os favoritos.
+Os testes cobrem a formatação dos dados (nota, duração, datas, classificação indicativa, escolha do trailer), o escape de HTML, os favoritos (no navegador e na conta), a validação dos formulários de conta, a tradução dos erros do Firebase e os filtros do painel de administração.
 
 ## Decisões técnicas
 

@@ -1,9 +1,16 @@
 const STORAGE_KEY = 'sessao:favoritos';
 
 // Guarda só o necessário para desenhar o cartão do filme.
-const summarize = ({ id, title, poster_path, release_date, vote_average }) =>
-  ({ id, title, poster_path, release_date, vote_average });
+// Campos ausentes viram null (o Firestore não aceita undefined).
+export const summarize = ({ id, title, poster_path, release_date, vote_average }) => ({
+  id,
+  title: title ?? null,
+  poster_path: poster_path ?? null,
+  release_date: release_date ?? null,
+  vote_average: vote_average ?? null,
+});
 
+// Favoritos de quem não entrou na conta: ficam no navegador.
 export function createFavorites(storage = globalThis.localStorage) {
   function read() {
     try {
@@ -31,5 +38,34 @@ export function createFavorites(storage = globalThis.localStorage) {
       write([summarize(movie), ...list]);
       return true;
     },
+    clear: () => storage.removeItem(STORAGE_KEY),
   };
+}
+
+// Favoritos de quem entrou na conta: lista em memória; cada mudança
+// é repassada para onAdd/onRemove, que gravam no Firestore.
+export function createMemoryFavorites(initial = [], { onAdd = () => {}, onRemove = () => {} } = {}) {
+  let list = [...initial];
+  return {
+    all: () => [...list],
+    has: (id) => list.some((movie) => movie.id === id),
+    toggle(movie) {
+      if (list.some((item) => item.id === movie.id)) {
+        list = list.filter((item) => item.id !== movie.id);
+        onRemove(movie.id);
+        return false;
+      }
+      const summary = summarize(movie);
+      list = [summary, ...list];
+      onAdd(summary);
+      return true;
+    },
+    clear() { list = []; },
+  };
+}
+
+// Junta duas listas sem repetir filmes; a primeira tem prioridade na ordem.
+export function mergeFavorites(primary, extra) {
+  const ids = new Set(primary.map((movie) => movie.id));
+  return [...primary, ...extra.filter((movie) => !ids.has(movie.id))];
 }

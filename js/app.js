@@ -1,5 +1,6 @@
 import { tmdb, imageUrl, setCredential, ApiError } from './api.js';
-import { createFavorites } from './favorites.js';
+import { createFavorites, createMemoryFavorites, mergeFavorites } from './favorites.js';
+import { showToast } from './ui.js';
 import {
   escapeHtml, releaseYear, formatRating, formatRuntime, formatDate,
   brazilianCertification, pickTrailer, groupProviders,
@@ -14,7 +15,15 @@ const genreBar = document.querySelector('#genres');
 const searchForm = document.querySelector('#search-form');
 const searchInput = document.querySelector('#search-input');
 
-const favorites = createFavorites();
+const localFavorites = createFavorites(); // de quem não entrou na conta
+let favorites = localFavorites; // troca para os favoritos da conta após o login
+let currentUid; // undefined até o Firebase responder; null = ninguém logado
+let lastContentHash = '#/'; // para onde voltar depois de entrar
+
+// Telas de conta: carregadas sob demanda, para o catálogo não depender do Firebase.
+const ACCOUNT_ROUTES = new Set(['entrar', 'cadastro', 'recuperar-senha', 'perfil', 'admin']);
+let accountModule;
+const loadAccount = () => (accountModule ??= import('./account.js'));
 const movieCache = new Map(); // id -> resumo do filme, para o botão de favorito dos cartões
 let genres = [];
 let routeToken = 0; // descarta respostas de rotas que o usuário já deixou
@@ -225,7 +234,8 @@ function renderFavorites() {
     <section class="listing">
       <header class="listing-head">
         <h1>Favoritos</h1>
-        <p>${list.length ? `${list.length} ${list.length === 1 ? 'filme salvo' : 'filmes salvos'} neste navegador.` : ''}</p>
+        <p>${list.length ? `${list.length} ${list.length === 1 ? 'filme salvo' : 'filmes salvos'} ${currentUid ? 'na sua conta' : 'neste navegador'}.` : ''}
+          ${currentUid ? '' : ' <a href="#/entrar">Entre na sua conta</a> para ver seus favoritos em qualquer aparelho.'}</p>
       </header>
       ${list.length
         ? `<ul class="grid">${list.map(cardMarkup).join('')}</ul>`
@@ -390,8 +400,11 @@ function route() {
   document.title = 'Sessão · Catálogo de filmes';
   markActiveLinks();
   if (name !== 'busca') searchInput.value = '';
+  if (!ACCOUNT_ROUTES.has(name)) lastContentHash = location.hash || '#/';
 
-  if (name === 'filme' && /^\d+$/.test(param)) {
+  if (ACCOUNT_ROUTES.has(name)) {
+    renderAccount(name, token);
+  } else if (name === 'filme' && /^\d+$/.test(param)) {
     renderDetail(Number(param), token);
   } else if (name === 'favoritos') {
     renderFavorites();
@@ -414,6 +427,85 @@ function route() {
   }
 
   window.scrollTo({ top: 0 });
+}
+
+async function renderAccount(name, token) {
+  view.innerHTML = statusMarkup('Carregando…');
+  try {
+    const account = await loadAccount();
+    if (token === routeToken) account.render(name, view, { returnTo: lastContentHash });
+  } catch {
+    if (token === routeToken) view.innerHTML = statusMarkup('Não foi possível carregar o login agora. Verifique sua conexão e recarregue a página.');
+  }
+}
+
+/* ---------- Conta e favoritos ---------- */
+
+function syncFavoriteButtons() {
+  document.querySelectorAll('[data-fav]').forEach((el) => {
+    const movie = movieCache.get(Number(el.dataset.fav));
+    const saved = favorites.has(Number(el.dataset.fav));
+    el.setAttribute('aria-pressed', String(saved));
+    const label = saved ? 'Remover dos favoritos' : 'Salvar nos favoritos';
+    const text = el.querySelector('span');
+    if (text) text.textContent = label;
+    else if (movie) el.setAttribute('aria-label', `${label}: ${movie.title}`);
+  });
+}
+
+const syncFailed = () => showToast('Não foi possível salvar o favorito na sua conta. Verifique sua conexão.');
+
+// Ao entrar: carrega os favoritos da conta e junta os que estavam no navegador.
+async function useAccountFavorites(account, uid) {
+  const cloud = await account.loadFavorites(uid);
+  const local = localFavorites.all();
+  const cloudIds = new Set(cloud.map((movie) => movie.id));
+  const missing = local.filter((movie) => !cloudIds.has(movie.id));
+  if (missing.length) await account.saveFavorites(uid, missing);
+  localFavorites.clear();
+  favorites = createMemoryFavorites(mergeFavorites(cloud, missing), {
+    onAdd: (movie) => account.saveFavorite(uid, movie).catch(syncFailed),
+    onRemove: (id) => account.removeFavorite(uid, id).catch(syncFailed),
+  });
+  if (missing.length) {
+    showToast(missing.length === 1
+      ? '1 favorito deste navegador foi salvo na sua conta.'
+      : `${missing.length} favoritos deste navegador foram salvos na sua conta.`);
+  }
+}
+
+async function handleSession(account, current, info = {}) {
+  const { name } = currentRoute();
+  if (info.blocked && name !== 'entrar' && name !== 'cadastro') {
+    showToast('Esta conta está bloqueada. Fale com o administrador do Sessão.');
+  }
+  const uid = current?.user?.uid ?? null;
+  if (uid === currentUid) return; // mesma pessoa (ex.: trocou o nome)
+  currentUid = uid;
+
+  if (uid && current.profile) {
+    try {
+      await useAccountFavorites(account, uid);
+    } catch (error) {
+      console.error(error);
+      showToast('Não foi possível carregar os favoritos da sua conta. Recarregue a página.');
+    }
+  } else {
+    favorites = localFavorites;
+  }
+  if (uid !== currentUid) return; // a sessão mudou de novo enquanto carregava
+  syncFavoriteButtons();
+  const route_ = currentRoute().name;
+  if (route_ === 'favoritos' || ACCOUNT_ROUTES.has(route_)) route();
+}
+
+function initAccount() {
+  loadAccount()
+    .then((account) => account.init({
+      menu: document.querySelector('#account'),
+      onChange: (current, info) => handleSession(account, current, info),
+    }))
+    .catch((error) => console.error('Login indisponível:', error));
 }
 
 /* ---------- Eventos globais ---------- */
@@ -477,6 +569,8 @@ function start() {
     if (currentRoute().name === 'genero') route();
   });
 }
+
+initAccount();
 
 const key = await readKey();
 if (key) {

@@ -1,12 +1,44 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createFavorites } from '../js/favorites.js';
+import { createFavorites, createMemoryFavorites, mergeFavorites } from '../js/favorites.js';
+
+test('createMemoryFavorites avisa cada inclusão e remoção', () => {
+  const calls = [];
+  const favorites = createMemoryFavorites([], {
+    onAdd: (movie) => calls.push(['add', movie.id, movie.overview]),
+    onRemove: (id) => calls.push(['remove', id]),
+  });
+  assert.equal(favorites.toggle({ id: 1, title: 'A', overview: 'não guarda' }), true);
+  assert.equal(favorites.has(1), true);
+  assert.equal(favorites.toggle({ id: 1 }), false);
+  assert.deepEqual(calls, [['add', 1, undefined], ['remove', 1]]);
+});
+
+test('resumo troca campos ausentes por null (o Firestore recusa undefined)', () => {
+  const favorites = createMemoryFavorites();
+  favorites.toggle({ id: 7, title: 'Sem pôster' });
+  assert.deepEqual(favorites.all()[0], { id: 7, title: 'Sem pôster', poster_path: null, release_date: null, vote_average: null });
+});
+
+test('mergeFavorites junta sem repetir, mantendo a ordem da primeira lista', () => {
+  const cloud = [{ id: 1 }, { id: 2 }];
+  const local = [{ id: 3 }, { id: 2 }];
+  assert.deepEqual(mergeFavorites(cloud, local).map((m) => m.id), [1, 2, 3]);
+});
+
+test('clear apaga os favoritos do navegador', () => {
+  const favorites = createFavorites(memoryStorage());
+  favorites.toggle(movie);
+  favorites.clear();
+  assert.deepEqual(favorites.all(), []);
+});
 
 function memoryStorage() {
   const data = new Map();
   return {
     getItem: (key) => (data.has(key) ? data.get(key) : null),
     setItem: (key, value) => data.set(key, String(value)),
+    removeItem: (key) => data.delete(key),
   };
 }
 
