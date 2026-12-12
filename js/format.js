@@ -100,6 +100,28 @@ export function groupProviders(watchProviders, country = 'BR') {
   };
 }
 
+// O TMDB não fornece links diretos para o filme em cada plataforma (são do
+// JustWatch, sob contrato). Para as que aceitam busca por endereço, o link abre
+// a busca já com o título. A ordem importa: canais vendidos dentro do Prime
+// Video ("Paramount+ Amazon Channel") precisam cair na regra da Amazon.
+const SEARCH_LINKS = [
+  [/amazon|prime video/i, 'https://www.primevideo.com/search?phrase='],
+  [/^netflix/i, 'https://www.netflix.com/search?q='],
+  [/apple tv/i, 'https://tv.apple.com/br/search?term='],
+  [/^globoplay/i, 'https://globoplay.globo.com/busca/?q='],
+  [/^paramount/i, 'https://www.paramountplus.com/br/search/?q='],
+  [/^looke$/i, 'https://www.looke.com.br/busca?q='],
+  [/^mubi$/i, 'https://mubi.com/pt/search/films?query='],
+];
+
+// Sem busca por endereço, cai na página do TMDB, que lista os links diretos.
+export function providerLink(provider, title, fallbackUrl = '') {
+  const match = SEARCH_LINKS.find(([pattern]) => pattern.test(provider.name));
+  return match
+    ? { url: match[1] + encodeURIComponent(title), search: true }
+    : { url: fallbackUrl, search: false };
+}
+
 // Prefere trailer dublado/legendado em português; senão, o primeiro do YouTube.
 export function pickTrailer(videos) {
   const youtube = (videos?.results || []).filter((video) => video.site === 'YouTube');

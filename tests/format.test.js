@@ -3,8 +3,28 @@ import assert from 'node:assert/strict';
 import {
   escapeHtml, releaseYear, formatRating, formatRuntime, formatDate,
   brazilianCertification, pickTrailer, groupProviders,
-  localIsoDate, addDays, isReleased, splitByRelease, formatPremiere,
+  localIsoDate, addDays, isReleased, splitByRelease, formatPremiere, providerLink,
 } from '../js/format.js';
+
+test('providerLink abre a busca da plataforma com o título do filme', () => {
+  const tmdbPage = 'https://www.themoviedb.org/movie/238/watch?locale=BR';
+  const link = (name) => providerLink({ name }, 'O Poderoso Chefão', tmdbPage);
+
+  assert.deepEqual(link('Netflix'), { url: 'https://www.netflix.com/search?q=O%20Poderoso%20Chef%C3%A3o', search: true });
+  assert.equal(link('Netflix Standard with Ads').url.startsWith('https://www.netflix.com/search?q='), true);
+  assert.equal(link('Amazon Prime Video').url.startsWith('https://www.primevideo.com/search?phrase='), true);
+  // Canais vendidos pela Amazon abrem no Prime Video, mesmo com o nome de outra plataforma.
+  assert.equal(link('Paramount+ Amazon Channel').url.startsWith('https://www.primevideo.com/'), true);
+  assert.equal(link('Apple TV Store').url.startsWith('https://tv.apple.com/br/search?term='), true);
+  assert.equal(link('Globoplay').url.startsWith('https://globoplay.globo.com/busca/?q='), true);
+  assert.equal(link('Paramount Plus Premium').url.startsWith('https://www.paramountplus.com/br/search/?q='), true);
+});
+
+test('providerLink usa a página do TMDB quando a plataforma não tem busca por link', () => {
+  const tmdbPage = 'https://www.themoviedb.org/movie/238/watch?locale=BR';
+  assert.deepEqual(providerLink({ name: 'Disney Plus' }, 'Filme', tmdbPage), { url: tmdbPage, search: false });
+  assert.deepEqual(providerLink({ name: 'Plataforma Nova' }, 'Filme', ''), { url: '', search: false });
+});
 
 test('localIsoDate usa a data local no formato AAAA-MM-DD', () => {
   assert.equal(localIsoDate(new Date(2026, 0, 5, 23, 30)), '2026-01-05');

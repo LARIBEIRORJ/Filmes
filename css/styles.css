@@ -398,6 +398,16 @@ main > .status { padding-block: 6rem; }
 .provider img { width: 2.5rem; height: 2.5rem; border-radius: 8px; flex: none; }
 .provider small { display: block; font-size: .75rem; font-weight: 400; color: var(--muted); }
 
+.provider-link {
+  text-decoration: none;
+  margin: -.35rem -.5rem;
+  padding: .35rem .5rem;
+  border-radius: 10px;
+}
+.provider-link:hover { background: var(--screen); }
+.provider-link:hover > span { text-decoration: underline; text-underline-offset: 3px; }
+
+.watch-hint { margin: 1rem 0 0; font-size: .875rem; color: var(--muted); max-width: 70ch; }
 .watch-empty { margin: 0; color: var(--muted); }
 .watch-credit { margin: 1rem 0 0; font-size: .875rem; color: var(--muted); }
 .watch-credit a { color: var(--velvet); margin-left: .25rem; }

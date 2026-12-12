@@ -3,7 +3,7 @@ import { createFavorites } from './favorites.js';
 import {
   escapeHtml, releaseYear, formatRating, formatRuntime, formatDate,
   brazilianCertification, pickTrailer, groupProviders,
-  localIsoDate, addDays, isReleased, splitByRelease, formatPremiere,
+  localIsoDate, addDays, isReleased, splitByRelease, formatPremiere, providerLink,
 } from './format.js';
 
 const KEY_STORAGE = 'sessao:tmdb-chave';
@@ -93,12 +93,20 @@ function heroMarkup(movie) {
     </section>`;
 }
 
-function providerListMarkup(providers) {
-  return `<ul class="providers">${providers.map((provider) => `
-    <li class="provider">
+function providerListMarkup(providers, movie, tmdbLink) {
+  return `<ul class="providers">${providers.map((provider) => {
+    const { url, search } = providerLink(provider, movie.title, tmdbLink);
+    const note = provider.withAds ? '<small>Com anúncios</small>' : '';
+    const content = `
       ${provider.logo ? `<img src="${imageUrl(provider.logo, 'w92')}" alt="" loading="lazy">` : ''}
-      <span>${escapeHtml(provider.name)}${provider.withAds ? '<small>Com anúncios</small>' : ''}</span>
-    </li>`).join('')}
+      <span>${escapeHtml(provider.name)}${note}</span>`;
+    if (!url) return `<li class="provider">${content}</li>`;
+    const label = search
+      ? `Procurar “${movie.title}” em ${provider.name}`
+      : `Ver no TMDB o link de ${provider.name} para “${movie.title}”`;
+    return `<li><a class="provider provider-link" href="${escapeHtml(url)}" target="_blank" rel="noopener"
+      title="${escapeHtml(label)}">${content}</a></li>`;
+  }).join('')}
   </ul>`;
 }
 
@@ -118,19 +126,21 @@ function watchMarkup(groups, movie) {
           <div class="watch-group watch-free">
             <h3>Grátis</h3>
             ${groups.free.length
-              ? providerListMarkup(groups.free)
+              ? providerListMarkup(groups.free, movie, groups.link)
               : '<p class="watch-empty">Nenhuma plataforma oferece este filme de graça agora.</p>'}
           </div>
           <div class="watch-group watch-paid">
             <h3>Pago</h3>
             ${paid.length
-              ? paid.map(([label, providers]) => `<h4>${label}</h4>${providerListMarkup(providers)}`).join('')
+              ? paid.map(([label, providers]) => `<h4>${label}</h4>${providerListMarkup(providers, movie, groups.link)}`).join('')
               : '<p class="watch-empty">Nenhuma opção paga no momento.</p>'}
           </div>
         </div>`
         : `<p class="watch-empty">${isReleased(movie.release_date)
           ? 'Este filme não está em nenhuma plataforma de streaming no Brasil agora.'
           : `Este filme ainda não estreou${movie.release_date ? ` (estreia em ${formatDate(movie.release_date)})` : ''}. As plataformas aparecem aqui quando ele for lançado.`}</p>`}
+      ${available ? `<p class="watch-hint">Toque numa plataforma para procurar o filme nela. Algumas pedem login.
+        Quando a plataforma não permite busca por link, abrimos a página do TMDB com o link direto.</p>` : ''}
       <p class="watch-credit">
         Disponibilidade fornecida pelo <a href="https://www.justwatch.com/br" target="_blank" rel="noopener">JustWatch</a>.
         ${groups.link ? `<a href="${escapeHtml(groups.link)}" target="_blank" rel="noopener">Abrir os links de cada plataforma no TMDB</a>` : ''}
