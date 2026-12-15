@@ -18,15 +18,53 @@ service cloud.firestore {
     function isAdmin() { return isActive() && get(myProfilePath()).data.role == 'admin'; }
     function validName(data) { return data.name is string && data.name.size() > 0 && data.name.size() <= 80; }
 
+    // Formas de login ativas no projeto. Ao ativar outra no console, inclua aqui:
+    // sem isso, quem usar a nova forma não consegue entrar.
+    function validProviders(data) {
+      return data.providers is list
+        && data.providers.size() <= 5
+        && data.providers.hasOnly(['password', 'google.com']);
+    }
+
+    // Confere só os campos de acesso que mudaram, para um dado antigo inválido
+    // não impedir a pessoa de entrar ou de trocar o nome.
+    function validAccessChanges(data, changed) {
+      return (!changed.hasAny(['providers']) || validProviders(data))
+        && (!changed.hasAny(['emailVerified']) || data.emailVerified is bool)
+        && (!changed.hasAny(['lastLoginAt']) || data.lastLoginAt == request.time);
+    }
+
+    // Texto opcional: o app grava null quando o TMDB não informa o dado.
+    function optionalText(value, maxSize) {
+      return value == null || (value is string && value.size() <= maxSize);
+    }
+    function optionalRating(value) {
+      return value == null || (value is number && value >= 0 && value <= 10);
+    }
+    function validFavorite(data, movieId) {
+      return data.keys().hasOnly(['id', 'title', 'poster_path', 'release_date', 'vote_average', 'addedAt'])
+        && data.id is int && data.id > 0 && string(data.id) == movieId
+        && data.addedAt == request.time
+        && optionalText(data.get('title', null), 500)
+        && optionalText(data.get('poster_path', null), 200)
+        && optionalText(data.get('release_date', null), 10)
+        && optionalRating(data.get('vote_average', null));
+    }
+
     match /users/{userId} {
       // Cada pessoa lê o próprio perfil; administradores leem todos.
       allow read: if isSelf(userId) || isAdmin();
 
-      // Cadastro: só o próprio perfil, sempre como usuário comum e desbloqueado.
+      // Cadastro: só o próprio perfil, completo, sempre como usuário comum e desbloqueado.
+      // As datas são as do servidor (request.time), não as do aparelho.
       allow create: if isSelf(userId)
         && request.resource.data.keys().hasOnly(
              ['name', 'email', 'providers', 'role', 'blocked', 'emailVerified', 'createdAt', 'lastLoginAt'])
         && validName(request.resource.data)
+        && validProviders(request.resource.data)
+        && request.resource.data.emailVerified is bool
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.lastLoginAt == request.time
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.role == 'user'
         && request.resource.data.blocked == false;
@@ -40,6 +78,8 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['name', 'lastLoginAt', 'providers', 'emailVerified'])
           && validName(request.resource.data)
+          && validAccessChanges(request.resource.data,
+               request.resource.data.diff(resource.data).affectedKeys())
         ) || (
           isAdmin() && !isSelf(userId)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'blocked'])
@@ -56,8 +96,7 @@ service cloud.firestore {
         // Administradores leem só para conseguir apagar o registro de alguém.
         allow read: if isSelf(userId) || isAdmin();
         allow create, update: if isSelf(userId) && isActive()
-          && request.resource.data.keys().hasOnly(
-               ['id', 'title', 'poster_path', 'release_date', 'vote_average', 'addedAt']);
+          && validFavorite(request.resource.data, movieId);
         allow delete: if isSelf(userId) || isAdmin();
       }
     }

@@ -19,7 +19,7 @@ As notas de impacto são estimativas: o site ainda não mede o uso. O item 12 re
 | Nº | Melhoria | Tipo | Impacto | Esforço | ROI | Fase |
 | --- | --- | --- | :-: | :-: | :-: | --- |
 | 01 | [Corrigir injeção de HTML no painel](1-ganhos-rapidos.md#01-corrigir-injeção-de-html-no-painel) (feito) | Segurança | 5 | 1 | **5,0** | 1 |
-| 02 | [Validar tipos e tamanhos nas regras do Firestore](1-ganhos-rapidos.md#02-validar-tipos-e-tamanhos-nas-regras-do-firestore) | Segurança | 3 | 1 | **3,0** | 1 |
+| 02 | [Validar tipos e tamanhos nas regras do Firestore](1-ganhos-rapidos.md#02-validar-tipos-e-tamanhos-nas-regras-do-firestore) (falta testar e publicar) | Segurança | 3 | 1 | **3,0** | 1 |
 | 03 | [Incluir o logo do TMDB](1-ganhos-rapidos.md#03-incluir-o-logo-do-tmdb) | Conformidade | 3 | 1 | **3,0** | 1 |
 | 04 | [Prévia de link e ícone do site](1-ganhos-rapidos.md#04-prévia-de-link-e-ícone-do-site) | Divulgação | 2 | 1 | **2,0** | 1 |
 | 05 | [Botão de compartilhar filme](1-ganhos-rapidos.md#05-botão-de-compartilhar-filme) | Produto | 2 | 1 | **2,0** | 1 |

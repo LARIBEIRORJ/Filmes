@@ -16,9 +16,9 @@ Mudanças pequenas e independentes, todas com esforço 1. [Voltar ao ranking](RE
 
 ## 02. Validar tipos e tamanhos nas regras do Firestore
 
-**Impacto 3 · Esforço 1 · ROI 3,0**
+**Impacto 3 · Esforço 1 · ROI 3,0 · Escrito em 15/12/2026; falta testar no simulador e publicar no console**
 
-**Problema.** As regras conferem quais campos existem, mas quase nunca o que há neles:
+**Problema.** As regras conferiam quais campos existem, mas quase nunca o que há neles:
 
 - `providers` aceita qualquer valor. O item 01 protegeu a tela, mas o dado inválido ainda pode ser gravado.
 - `createdAt` e `lastLoginAt` também aceitam qualquer valor, e um objeto malformado pode impedir o painel de carregar.

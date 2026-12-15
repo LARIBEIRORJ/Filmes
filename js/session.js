@@ -211,10 +211,18 @@ export async function loadFavorites(uid) {
 export const saveFavorite = (uid, movie) =>
   setDoc(doc(favoritesOf(uid), String(movie.id)), { ...movie, addedAt: serverTimestamp() });
 
+// Em lotes pequenos, para a validação das regras não passar do limite de
+// expressões por requisição do Firestore. Se um lote falhar, quem chamou mantém
+// a cópia local e tenta de novo no próximo acesso.
+const FAVORITES_PER_BATCH = 10;
+
 export async function saveFavorites(uid, movies) {
-  const batch = writeBatch(db);
-  movies.forEach((movie) => batch.set(doc(favoritesOf(uid), String(movie.id)), { ...movie, addedAt: serverTimestamp() }));
-  await batch.commit();
+  for (let start = 0; start < movies.length; start += FAVORITES_PER_BATCH) {
+    const batch = writeBatch(db);
+    movies.slice(start, start + FAVORITES_PER_BATCH).forEach((movie) =>
+      batch.set(doc(favoritesOf(uid), String(movie.id)), { ...movie, addedAt: serverTimestamp() }));
+    await batch.commit();
+  }
 }
 
 export async function removeFavorite(uid, movieId) {
