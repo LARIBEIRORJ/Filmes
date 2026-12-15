@@ -61,8 +61,6 @@ Mudanças pequenas e independentes, todas com esforço 1. **Fase concluída em 1
 
 - A página do filme tem o botão "Compartilhar". Ele abre o menu do aparelho ou, se não houver, copia o link ([share.js](../js/share.js)).
 
-**Limite.** Até o item 09, quem recebe o link e ainda não tem chave do TMDB encontra o formulário de chave.
-
 ## 06. Desfazer o favorito quando a gravação falha
 
 **Impacto 2 · Esforço 1 · ROI 2,0 · Feito em 15/12/2026**

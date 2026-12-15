@@ -18,27 +18,21 @@ As melhorias que mais mudam a experiência de quem usa o site. [Voltar ao rankin
 
 ## 09. Acabar com a chave do TMDB por visitante
 
-**Impacto 5 · Esforço 3 · ROI 1,7**
+**Impacto 5 · Esforço 3 · ROI 1,7 · Feito em 15/12/2026**
 
-**Problema.** No site publicado, a primeira tela pede uma chave de API. Para ver qualquer filme, a pessoa precisa criar uma conta no TMDB e gerar a chave. É provável que a maioria desista ali, inclusive quem abre o projeto como portfólio.
+**Problema.** A primeira tela do site pedia uma chave de API. Para ver qualquer filme, a pessoa precisava criar uma conta no TMDB e gerar a chave.
 
-**O que fazer**
+**O que foi feito**
 
-- Criar um pequeno intermediário que guarde a chave em segredo e repasse as chamadas ao TMDB.
-- Aceitar só os caminhos que o site usa, para ele não virar um acesso aberto à API.
-- Guardar as respostas em cache por algumas horas. Os termos do TMDB proíbem cache por mais de seis meses.
-- Trocar o endereço em [api.js](../js/api.js) e remover o formulário de chave e o botão "Trocar chave da API".
-- Atualizar o README e o PROJETO.md.
+- Um intermediário na Cloudflare guarda a chave em segredo e repassa só as consultas que o site usa ([proxy](../proxy/README.md)).
+- As respostas ficam em cache de 1 a 24 horas, e cada IP tem um limite de chamadas.
+- O formulário de chave e o botão "Trocar chave da API" saíram do site.
 
-**Opção recomendada.** Cloudflare Workers: o plano gratuito permite [100 mil chamadas por dia](https://developers.cloudflare.com/workers/platform/limits/) e não exige mudar a hospedagem do site. O Cloud Functions do Firebase manteria tudo em um só lugar, mas exige o plano Blaze.
+**Para lembrar**
 
-**Riscos**
-
-- O projeto passa a ter um serviço a mais para manter.
-- A restrição por origem não impede o abuso fora do navegador. Vale adicionar um limite de chamadas por IP.
+- O plano gratuito permite [100 mil chamadas por dia](https://developers.cloudflare.com/workers/platform/limits/).
+- Filtros novos (item 10) precisam ser liberados na lista `ROUTES` do intermediário, e ele precisa ser publicado antes do site.
 - A licença gratuita do TMDB não cobre uso comercial.
-
-**Pronto quando** uma janela anônima abrir o site já com os filmes e a chave não aparecer no código nem nas chamadas do navegador.
 
 ## 10. Filtros combinados
 
@@ -77,7 +71,7 @@ As melhorias que mais mudam a experiência de quem usa o site. [Voltar ao rankin
 
 **Impacto 3 · Esforço 2 · ROI 1,5**
 
-**Problema.** Não há dados sobre quantas pessoas passam da tela da chave nem sobre quais telas são usadas. As prioridades deste roadmap são, por isso, estimativas.
+**Problema.** Não há dados sobre quantas pessoas visitam o site nem sobre quais telas são usadas. As prioridades deste roadmap são, por isso, estimativas.
 
 **O que fazer**
 

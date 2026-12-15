@@ -46,7 +46,7 @@ Melhorias que rendem mais depois das fases anteriores. [Voltar ao ranking](READM
 - Na tela de favoritos, marcar com "Grátis agora" os filmes disponíveis sem custo e oferecer um filtro.
 - Consultar a disponibilidade aos poucos, com cache de um dia, porque é uma chamada ao TMDB por filme.
 
-**Depende de.** Item 09, para que o cache seja compartilhado entre visitantes.
+**Já ajuda.** O cache do item 09 é compartilhado entre visitantes.
 
 **Fora do escopo.** Avisos por e-mail ou notificação exigem uma tarefa agendada no servidor. Só valem a pena se a marcação for usada.
 
@@ -56,7 +56,7 @@ Melhorias que rendem mais depois das fases anteriores. [Voltar ao ranking](READM
 
 **Impacto 3 · Esforço 3 · ROI 1,0**
 
-**Problema.** Os 45 testes cobrem só funções isoladas. Rotas, telas e login não são testados, e o deploy é automático: um erro em `app.js` pode ir ao ar com todos os testes passando.
+**Problema.** Os 57 testes cobrem só funções isoladas e o intermediário do TMDB. Rotas, telas e login não são testados, e o deploy é automático: um erro em `app.js` pode ir ao ar com todos os testes passando.
 
 **O que fazer**
 

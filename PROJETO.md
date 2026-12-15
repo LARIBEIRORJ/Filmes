@@ -4,7 +4,7 @@ O Sessão é um site de catálogo de filmes em português, feito com HTML, CSS e
 
 - **Site:** [laribeirorj.github.io/Filmes](https://laribeirorj.github.io/Filmes/)
 - **Repositório:** [github.com/LARIBEIRORJ/Filmes](https://github.com/LARIBEIRORJ/Filmes)
-- **Situação em 15/12/2026:** versão 1.0.0, com 45 testes automatizados passando
+- **Situação em 15/12/2026:** versão 1.0.0, com 57 testes automatizados passando
 
 Este documento explica o que o projeto faz e como funciona por dentro. Para instalar, configurar as chaves e publicar, siga o [README](README.md).
 
@@ -22,7 +22,7 @@ Também serve como demonstração dos fundamentos da web. Por isso não usa fram
 | Usuário com conta | Tudo do visitante, com favoritos sincronizados entre aparelhos e gestão do próprio perfil |
 | Administrador | Tudo do usuário, mais o painel para buscar, promover e bloquear contas |
 
-Na versão publicada, cada pessoa informa a própria chave gratuita do TMDB no primeiro acesso.
+Ninguém precisa de chave do TMDB para usar o site.
 
 ## Telas e rotas
 
@@ -48,7 +48,7 @@ Uma rota desconhecida mostra a lista "Em alta".
 
 ## Arquitetura
 
-Não há servidor próprio: o navegador conversa direto com o TMDB e com o Firebase.
+O navegador conversa direto com o Firebase. As consultas ao TMDB passam por um intermediário na Cloudflare, que guarda a chave em segredo.
 
 ```mermaid
 flowchart LR
@@ -59,7 +59,7 @@ flowchart LR
     sessao[session.js]
     local[(localStorage)]
   end
-  app --> api --> tmdb[API do TMDB]
+  app --> api --> proxy[Intermediário<br>Cloudflare Workers] --> tmdb[API do TMDB]
   app --> local
   app -. carrega sob demanda .-> conta
   conta --> sessao
@@ -70,7 +70,8 @@ flowchart LR
 | Arquivo | Responsabilidade |
 | --- | --- |
 | `js/app.js` | Rotas, telas do catálogo, botões de favorito e início do app |
-| `js/api.js` | Chamadas ao TMDB e tratamento dos erros de resposta |
+| `js/api.js` | Consultas ao intermediário e tratamento dos erros de resposta |
+| `proxy/` | Intermediário do TMDB: chave, cache e limite de chamadas |
 | `js/format.js` | Datas, notas, plataformas, trailer e escape de HTML |
 | `js/favorites.js` | Favoritos no navegador e em memória |
 | `js/firebase.js` | Conexão com o projeto do Firebase |
@@ -92,7 +93,7 @@ flowchart LR
 - As listas carregam uma página por vez, com o botão "Carregar mais filmes".
 - Filmes ainda não lançados ficam em um bloco separado, com a data de estreia no pôster.
 - Se a pessoa troca de tela antes de a resposta chegar, a resposta antiga é descartada.
-- Se o TMDB recusa a chave, o app a apaga e volta a pedir uma.
+- O intermediário guarda as respostas por 1 a 24 horas, então uma mudança no TMDB pode demorar a aparecer.
 
 ### Onde assistir
 
@@ -140,7 +141,6 @@ users/{uid}
 
 | Chave | Conteúdo |
 | --- | --- |
-| `sessao:tmdb-chave` | Chave do TMDB informada pela pessoa |
 | `sessao:favoritos` | Favoritos de quem não entrou na conta |
 | `sessao:email-digitado` | E-mail levado da tela de entrar para a de recuperar senha, só durante a sessão |
 
@@ -152,13 +152,13 @@ O layout se adapta ao celular. O site tem link para pular ao conteúdo, foco vis
 
 ## Testes e publicação
 
-Os testes rodam com `npm test` e cobrem formatação, favoritos, compartilhamento, validação e filtros do painel. As telas, as chamadas ao TMDB e ao Firebase e as regras do Firestore não têm testes automatizados.
+Os testes rodam com `npm test` e cobrem formatação, favoritos, compartilhamento, validação, filtros do painel e o intermediário do TMDB. As telas, as chamadas ao Firebase e as regras do Firestore não têm testes automatizados.
 
-A cada push na `main`, o GitHub Actions roda os testes e, se passarem, publica `index.html`, `css/`, `img/` e `js/` no GitHub Pages. As regras do Firestore ficam fora desse processo: qualquer mudança em `firestore.rules` precisa ser publicada manualmente no console do Firebase.
+A cada push na `main`, o GitHub Actions roda os testes e, se passarem, publica `index.html`, `css/`, `img/` e `js/` no GitHub Pages. As regras do Firestore ficam fora desse processo: qualquer mudança em `firestore.rules` precisa ser publicada manualmente no console do Firebase. O intermediário também é publicado à parte, com os comandos do [README dele](proxy/README.md).
 
 ## Limitações conhecidas
 
-- **Chave por visitante:** sem servidor, uma chave embutida ficaria visível para todos. Por isso cada pessoa precisa da sua.
+- **Dependência do intermediário:** se ele sair do ar ou passar da cota gratuita da Cloudflare, o catálogo não carrega.
 - **Exclusão de contas de terceiros:** o painel bloqueia a conta e apaga o registro, mas a exclusão do login é feita no console do Firebase.
 - **Painel sem paginação:** todos os usuários são carregados de uma vez, o que pode pesar com uma base grande.
 - **Disponibilidade só do Brasil:** a região está fixa no código.
@@ -168,9 +168,8 @@ A cada push na `main`, o GitHub Actions roda os testes e, se passarem, publica `
 Ideias ainda não planejadas nem iniciadas:
 
 1. Criar testes automatizados para as regras do Firestore com o emulador do Firebase.
-2. Criar um pequeno servidor intermediário para o TMDB, eliminando a chave por visitante.
-3. Permitir a exclusão completa de contas pelo painel, com uma função no servidor.
-4. Paginar a lista de usuários do painel.
+2. Permitir a exclusão completa de contas pelo painel, com uma função no servidor.
+3. Paginar a lista de usuários do painel.
 
 ## Histórico
 
@@ -183,6 +182,7 @@ Ideias ainda não planejadas nem iniciadas:
 | 12/12/2026 | Contas de usuário e painel de administração |
 | 15/12/2026 | Correções de segurança no painel e nas regras do Firestore |
 | 15/12/2026 | Compartilhamento de filmes, prévia de link, ícone e logo do TMDB |
+| 15/12/2026 | Catálogo sem chave por visitante, com intermediário na Cloudflare |
 
 ## Créditos
 

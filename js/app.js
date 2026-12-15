@@ -1,4 +1,4 @@
-import { tmdb, imageUrl, setCredential, ApiError } from './api.js';
+import { tmdb, imageUrl } from './api.js';
 import { createFavorites, createMemoryFavorites, mergeFavorites } from './favorites.js';
 import { showToast } from './ui.js';
 import { shareLink } from './share.js';
@@ -8,7 +8,6 @@ import {
   localIsoDate, addDays, isReleased, splitByRelease, formatPremiere, providerLink,
 } from './format.js';
 
-const KEY_STORAGE = 'sessao:tmdb-chave';
 const MAX_PAGES = 500; // limite imposto pela API do TMDB
 
 const view = document.querySelector('#view');
@@ -218,7 +217,6 @@ function renderList({ title, subtitle = '', load, hero = false, split = true, em
       page += 1;
     } catch (error) {
       if (token !== routeToken) return;
-      if (handleAuthError(error)) return;
       more.innerHTML = statusMarkup(error.message, { retry: true });
     }
   }
@@ -252,7 +250,7 @@ async function renderDetail(id, token) {
   try {
     movie = await tmdb.details(id);
   } catch (error) {
-    if (token !== routeToken || handleAuthError(error)) return;
+    if (token !== routeToken) return;
     const message = error.status === 404 ? 'Este filme não existe no TMDB.' : error.message;
     view.innerHTML = statusMarkup(message, { retry: error.status !== 404 });
     view.querySelector('[data-retry]')?.addEventListener('click', () => renderDetail(id, token));
@@ -331,42 +329,6 @@ async function renderDetail(id, token) {
     </article>`;
 }
 
-function renderKeyForm(errorMessage = '') {
-  genreBar.hidden = true;
-  view.innerHTML = `
-    <section class="key-panel">
-      <h1>Conecte sua chave do TMDB</h1>
-      <p>O catálogo busca os filmes direto no TMDB. Para isso, ele precisa de uma chave de acesso gratuita.
-        Crie a sua em <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">themoviedb.org/settings/api</a>
-        e cole aqui a <strong>Chave da API</strong> ou o <strong>Token de leitura da API</strong>.</p>
-      <form id="key-form" class="key-form">
-        <label for="key-input">Chave ou token</label>
-        <input id="key-input" type="password" autocomplete="off" spellcheck="false" required>
-        ${errorMessage ? `<p class="form-error" role="alert">${escapeHtml(errorMessage)}</p>` : ''}
-        <button class="btn" type="submit">Salvar chave</button>
-        <p class="hint">A chave fica salva só neste navegador.</p>
-      </form>
-    </section>`;
-
-  const form = view.querySelector('#key-form');
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const value = form.querySelector('#key-input').value.trim();
-    const button = form.querySelector('button');
-    button.disabled = true;
-    button.textContent = 'Verificando…';
-    setCredential(value);
-    try {
-      await tmdb.validate();
-      localStorage.setItem(KEY_STORAGE, value);
-      start();
-    } catch (error) {
-      renderKeyForm(error.status === 401 ? 'O TMDB não reconheceu essa chave. Confira se copiou o valor inteiro.' : error.message);
-    }
-  });
-  form.querySelector('#key-input').focus();
-}
-
 /* ---------- Gêneros ---------- */
 
 async function loadGenres() {
@@ -377,7 +339,7 @@ async function loadGenres() {
     genreBar.hidden = false;
     markActiveLinks();
   } catch (error) {
-    handleAuthError(error); // sem gêneros o resto do app continua funcionando
+    console.error(error); // sem gêneros o resto do app continua funcionando
   }
 }
 
@@ -520,13 +482,6 @@ function initAccount() {
 
 /* ---------- Eventos globais ---------- */
 
-function handleAuthError(error) {
-  if (!(error instanceof ApiError) || error.status !== 401) return false;
-  localStorage.removeItem(KEY_STORAGE);
-  renderKeyForm('O TMDB recusou a chave salva. Informe uma chave válida para continuar.');
-  return true;
-}
-
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-fav]');
   if (!button) return;
@@ -561,42 +516,15 @@ searchForm.addEventListener('submit', (event) => {
   if (query) location.hash = `#/busca/${encodeURIComponent(query)}`;
 });
 
-document.querySelector('#change-key').addEventListener('click', () => {
-  localStorage.removeItem(KEY_STORAGE);
-  window.removeEventListener('hashchange', route);
-  renderKeyForm();
-});
-
 /* ---------- Início ---------- */
 
-async function readKey() {
-  const saved = localStorage.getItem(KEY_STORAGE);
-  if (saved) return saved;
-  try {
-    // js/config.js é opcional e fica fora do Git (veja js/config.example.js).
-    const config = await import('./config.js');
-    return config.TMDB_KEY || '';
-  } catch {
-    return '';
-  }
-}
-
-function start() {
-  window.removeEventListener('hashchange', route);
-  window.addEventListener('hashchange', route);
-  route();
-  loadGenres().then(() => {
-    // O título da página de gênero depende da lista de gêneros.
-    if (currentRoute().name === 'genero') route();
-  });
-}
+// Versões antigas guardavam aqui a chave do TMDB de cada pessoa.
+localStorage.removeItem('sessao:tmdb-chave');
 
 initAccount();
-
-const key = await readKey();
-if (key) {
-  setCredential(key);
-  start();
-} else {
-  renderKeyForm();
-}
+window.addEventListener('hashchange', route);
+route();
+loadGenres().then(() => {
+  // O título da página de gênero depende da lista de gêneros.
+  if (currentRoute().name === 'genero') route();
+});

@@ -6,8 +6,6 @@
 
 **Veja online: [laribeirorj.github.io/Filmes](https://laribeirorj.github.io/Filmes/)**
 
-No primeiro acesso, o site pede uma chave gratuita da API do TMDB ([veja como conseguir](#chave-da-api-do-tmdb)).
-
 ## Sumário
 
 - [Sobre](#sobre)
@@ -52,6 +50,7 @@ O visual parte da sala de cinema: o fundo cinza-prata lembra a tela de projeçã
 - HTML5 semântico
 - CSS moderno (grid, `clamp()`, `aspect-ratio`, variáveis CSS)
 - JavaScript (ES modules), sem dependências
+- [Cloudflare Workers](https://workers.cloudflare.com/) para guardar a chave do TMDB
 - [API v3 do TMDB](https://developer.themoviedb.org/docs)
 - [Firebase](https://firebase.google.com/) Authentication e Cloud Firestore (SDK web carregado da CDN)
 - Testes com o executor nativo do Node (`node --test`)
@@ -75,7 +74,7 @@ No VS Code, a extensão **Live Server** também funciona.
 
 ## Publicar no GitHub Pages
 
-O repositório já traz o workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml). A cada push na `main`, ele roda os testes e, se passarem, publica o site. Só os arquivos do app vão para o ar (`index.html`, `css/`, `img/` e `js/`), e o `js/config.js` é sempre excluído.
+O repositório já traz o workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml). A cada push na `main`, ele roda os testes e, se passarem, publica o site. Só os arquivos do app vão para o ar (`index.html`, `css/`, `img/` e `js/`).
 
 1. Crie um repositório no GitHub e envie o código (`git push -u origin main`).
 2. No repositório, abra **Settings → Pages** e, em **Source**, escolha **GitHub Actions**.
@@ -83,15 +82,14 @@ O repositório já traz o workflow [`.github/workflows/pages.yml`](.github/workf
 
 ## Chave da API do TMDB
 
-1. Crie uma conta gratuita em [themoviedb.org](https://www.themoviedb.org/signup).
-2. Gere sua chave em [Configurações → API](https://www.themoviedb.org/settings/api).
-3. Escolha uma das formas:
-   - **Pela tela:** abra o app e cole a chave quando ele pedir. Ela fica salva só no seu navegador.
-   - **Por arquivo:** copie `js/config.example.js` para `js/config.js` e preencha `TMDB_KEY`. Esse arquivo está no `.gitignore`.
+O site não tem a chave do TMDB. As consultas passam por um pequeno intermediário na Cloudflare, que guarda a chave em segredo. Quem visita o site não precisa de chave nenhuma, e para rodar o projeto em `localhost:5500` também não.
 
-O app aceita tanto a *Chave da API* (v3) quanto o *Token de leitura da API* (v4).
+Para usar uma cópia sua:
 
-> Num app sem back-end, a chave sempre fica visível para quem abre a página. Por isso, na versão publicada (GitHub Pages, por exemplo), o app pede a chave a cada visitante em vez de embutir a sua.
+1. Crie uma conta gratuita em [themoviedb.org](https://www.themoviedb.org/signup) e gere a chave em [Configurações → API](https://www.themoviedb.org/settings/api).
+2. Em `proxy/src/index.js`, troque a lista `ORIGINS` pelo endereço do seu site.
+3. Publique o intermediário seguindo o [README da pasta proxy](proxy/README.md).
+4. Em `js/api.js`, troque `BASE_URL` pelo endereço que a Cloudflare mostrar.
 
 ## Contas de usuário (Firebase)
 
@@ -129,8 +127,8 @@ Para usar com o seu próprio projeto:
 │   ├── validation.js     # validação dos formulários e mensagens de erro em português
 │   ├── users.js          # filtros e formatação usados no painel
 │   ├── ui.js             # avisos rápidos na tela
-│   ├── share.js          # compartilhar ou copiar o link de um filme
-│   └── config.example.js # modelo do arquivo com a chave
+│   └── share.js          # compartilhar ou copiar o link de um filme
+├── proxy/                # intermediário que guarda a chave do TMDB (Cloudflare Workers)
 ├── firestore.rules       # regras de segurança do banco
 ├── tests/                # testes unitários
 ├── .github/workflows/    # testes e deploy no GitHub Pages
@@ -143,14 +141,14 @@ Para usar com o seu próprio projeto:
 npm test
 ```
 
-Os testes cobrem a formatação dos dados (nota, duração, datas, classificação indicativa, escolha do trailer), o escape de HTML, os favoritos (no navegador e na conta), o compartilhamento de links, a validação dos formulários de conta, a tradução dos erros do Firebase e os filtros do painel de administração.
+Os testes cobrem a formatação dos dados (nota, duração, datas, classificação indicativa, escolha do trailer), o escape de HTML, os favoritos (no navegador e na conta), o compartilhamento de links, a validação dos formulários de conta, a tradução dos erros do Firebase, os filtros do painel de administração e o intermediário do TMDB.
 
 ## Decisões técnicas
 
 - **Roteamento por hash:** funciona em qualquer hospedagem estática, inclusive no GitHub Pages, sem configurar o servidor.
 - **Respostas atrasadas são descartadas:** cada mudança de rota gera um token. Se o usuário trocar de página antes de a resposta chegar, ela é ignorada e não sobrescreve a tela nova.
 - **Escape de todo texto vindo da API:** evita injeção de HTML ao montar as telas com template strings.
-- **Erro 401 tratado em um só lugar:** se a chave for recusada, o app volta para a tela de chave com uma mensagem clara.
+- **Chave fora do navegador:** o intermediário aceita só as consultas que o site usa, guarda as respostas em cache e limita as chamadas por IP.
 
 ## Créditos
 

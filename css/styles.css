@@ -200,11 +200,6 @@ h1, h2, h3 { margin: 0; }
 .btn svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 2; }
 .btn[aria-pressed="true"] svg { fill: currentColor; }
 
-.link-button {
-  font: inherit; color: inherit; background: none; border: 0; padding: 0;
-  text-decoration: underline; cursor: pointer;
-}
-
 /* ---------- Listas ---------- */
 
 .listing { width: var(--page); margin: 2.5rem auto 4rem; }
@@ -538,7 +533,7 @@ main > .status { padding-block: 6rem; }
 .btn-danger { background: var(--velvet-deep); border-color: var(--velvet-deep); }
 .btn-outline.btn-danger { background: transparent; color: var(--velvet-deep); border-color: var(--velvet-deep); }
 .btn-outline.btn-danger:hover { background: var(--velvet-deep); color: #fff; }
-.hint { margin: 1rem 0 0; font-size: .875rem; color: var(--muted); }
+.hint { margin: 0; font-size: .875rem; color: var(--muted); }
 
 /* ---------- Perfil ---------- */
 
@@ -613,25 +608,6 @@ main > .status { padding-block: 6rem; }
   font-weight: 500;
 }
 
-/* ---------- Chave da API ---------- */
-
-.key-panel { width: min(36rem, 100% - 2.5rem); margin: 4rem auto; }
-.key-panel h1 { font: 800 clamp(2.5rem, 6vw, 3.5rem)/.95 var(--font-display); margin-bottom: 1rem; }
-.key-panel a { color: var(--velvet); }
-.key-form {
-  margin-top: 2rem; padding: 1.5rem;
-  background: var(--surface); border-radius: calc(var(--radius) * 2);
-  display: grid; gap: .75rem; justify-items: start;
-}
-.key-form label { font-weight: 600; }
-.key-form input {
-  width: 100%; font: inherit;
-  padding: .7rem .9rem;
-  border: 1px solid rgb(27 32 48 / .3); border-radius: var(--radius);
-}
-.form-error { margin: 0; color: var(--velvet); font-weight: 600; }
-.hint { margin: 0; font-size: .875rem; color: var(--muted); }
-
 /* ---------- Rodapé ---------- */
 
 .footer {
@@ -643,7 +619,6 @@ main > .status { padding-block: 6rem; }
 }
 .footer p { margin: 0; max-width: 60ch; }
 .tmdb-logo { padding: .2rem 0; }
-.footer .link-button { margin-left: auto; }
 
 /* ---------- Telas pequenas ---------- */
 
@@ -655,8 +630,6 @@ main > .status { padding-block: 6rem; }
   .detail-body { grid-template-columns: 1fr; margin-top: -6rem; }
   .detail-poster { width: 150px; }
   .detail-info { padding-top: 0; }
-
-  .footer .link-button { margin-left: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

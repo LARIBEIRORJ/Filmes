@@ -26,7 +26,7 @@ As notas de impacto são estimativas: o site ainda não mede o uso. O item 12 re
 | 06 | [Desfazer o favorito quando a gravação falha](1-ganhos-rapidos.md#06-desfazer-o-favorito-quando-a-gravação-falha) (feito) | Correção | 2 | 1 | **2,0** | 1 |
 | 07 | [Impedir que um pull request cancele o deploy](1-ganhos-rapidos.md#07-impedir-que-um-pull-request-cancele-o-deploy) (feito) | Infraestrutura | 2 | 1 | **2,0** | 1 |
 | 08 | [Voltar para o mesmo ponto da lista](2-apostas-principais.md#08-voltar-para-o-mesmo-ponto-da-lista) | Produto | 4 | 2 | **2,0** | 2 |
-| 09 | [Acabar com a chave do TMDB por visitante](2-apostas-principais.md#09-acabar-com-a-chave-do-tmdb-por-visitante) | Produto | 5 | 3 | **1,7** | 2 |
+| 09 | [Acabar com a chave do TMDB por visitante](2-apostas-principais.md#09-acabar-com-a-chave-do-tmdb-por-visitante) (feito) | Produto | 5 | 3 | **1,7** | 2 |
 | 10 | [Filtros combinados](2-apostas-principais.md#10-filtros-combinados) | Produto | 5 | 3 | **1,7** | 2 |
 | 11 | [Minhas plataformas](2-apostas-principais.md#11-minhas-plataformas) | Produto | 4 | 2 | **2,0** | 2 |
 | 12 | [Medir o uso do site](2-apostas-principais.md#12-medir-o-uso-do-site) | Dados | 3 | 2 | **1,5** | 2 |
@@ -42,7 +42,8 @@ O item 11 aparece depois do 10, apesar do ROI maior, porque depende dele.
 ## Por onde começar
 
 1. **Fase 1.** Concluída em 15/12/2026.
-2. **Item 09.** Não tem o maior ROI, mas tem o maior impacto: hoje quem abre o site publicado só vê um formulário de chave. Enquanto isso não mudar, poucas pessoas chegam a usar as outras melhorias. Se possível, faça o item 12 antes, para comparar o uso antes e depois.
+2. **Item 09.** Feito em 15/12/2026. O site abre direto no catálogo.
+3. **Item 08**, porque voltar de um filme para a lista é o gesto mais comum. Depois, o **item 12**, para as próximas escolhas partirem de dados reais.
 
 ## Fases
 
