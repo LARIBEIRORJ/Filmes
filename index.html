@@ -6,6 +6,19 @@
   <title>Sessão · Catálogo de filmes</title>
   <meta name="description" content="Catálogo de filmes com dados do TMDB: busca, gêneros, detalhes, elenco e favoritos.">
   <meta name="theme-color" content="#8f1d2c">
+  <link rel="icon" href="img/icon-48.png" type="image/png" sizes="48x48">
+  <link rel="apple-touch-icon" href="img/icon-180.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Sessão">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:url" content="https://laribeirorj.github.io/Filmes/">
+  <meta property="og:title" content="Sessão · Catálogo de filmes">
+  <meta property="og:description" content="Descubra o que ver, se vale a pena e onde assistir no Brasil, inclusive de graça.">
+  <meta property="og:image" content="https://laribeirorj.github.io/Filmes/img/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Sessão: o que ver, se vale a pena e onde assistir">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -46,6 +59,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <footer class="footer">
+    <a class="tmdb-logo" href="https://www.themoviedb.org/" target="_blank" rel="noopener"><img src="img/tmdb.svg" alt="TMDB" width="123" height="16"></a>
     <p>Dados e imagens de <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">The Movie Database (TMDB)</a>. Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.</p>
     <button type="button" class="link-button" id="change-key">Trocar chave da API</button>
   </footer>

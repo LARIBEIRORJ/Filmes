@@ -66,3 +66,36 @@ test('ignora dados corrompidos no armazenamento', () => {
   storage.setItem('sessao:favoritos', '{quebrado');
   assert.deepEqual(createFavorites(storage).all(), []);
 });
+
+const tick = () => new Promise((resolve) => setTimeout(resolve));
+const refuse = async () => { throw new Error('sem permissão'); };
+
+test('desfaz a inclusão quando a gravação falha', async () => {
+  const errors = [];
+  const favorites = createMemoryFavorites([], { onAdd: refuse, onError: (error) => errors.push(error.message) });
+  assert.equal(favorites.toggle(movie), true);
+  assert.equal(favorites.has(603), true);
+  await tick();
+  assert.equal(favorites.has(603), false);
+  assert.deepEqual(errors, ['sem permissão']);
+});
+
+test('desfaz a remoção quando a gravação falha, na mesma posição', async () => {
+  const list = [{ id: 1 }, { id: 2 }, { id: 3 }];
+  const favorites = createMemoryFavorites(list, { onRemove: refuse });
+  assert.equal(favorites.toggle({ id: 2 }), false);
+  await tick();
+  assert.deepEqual(favorites.all(), list);
+});
+
+test('uma falha antiga não desfaz a escolha mais recente', async () => {
+  let failFirst;
+  const pending = [new Promise((_, reject) => { failFirst = () => reject(new Error('falhou')); }), Promise.resolve()];
+  const favorites = createMemoryFavorites([], { onAdd: () => pending.shift(), onRemove: async () => {} });
+  favorites.toggle(movie); // vai falhar depois
+  favorites.toggle(movie);
+  favorites.toggle(movie); // gravação que deu certo
+  failFirst();
+  await tick();
+  assert.equal(favorites.has(603), true);
+});

@@ -1,6 +1,7 @@
 import { tmdb, imageUrl, setCredential, ApiError } from './api.js';
 import { createFavorites, createMemoryFavorites, mergeFavorites } from './favorites.js';
 import { showToast } from './ui.js';
+import { shareLink } from './share.js';
 import {
   escapeHtml, releaseYear, formatRating, formatRuntime, formatDate,
   brazilianCertification, pickTrailer, groupProviders,
@@ -49,6 +50,7 @@ const LISTS = {
 /* ---------- Ícones ---------- */
 
 const heartIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5 4.2 12.9A4.9 4.9 0 0 1 11.1 6l.9.9.9-.9a4.9 4.9 0 0 1 6.9 6.9Z"/></svg>';
+const shareIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></svg>';
 const starIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9Z"/></svg>';
 
 /* ---------- Pedaços de interface ---------- */
@@ -300,6 +302,7 @@ async function renderDetail(id, token) {
             <button class="btn btn-outline fav-button" type="button" data-fav="${movie.id}" aria-pressed="${saved}">
               ${heartIcon}<span>${saved ? 'Remover dos favoritos' : 'Salvar nos favoritos'}</span>
             </button>
+            <button class="btn btn-outline" type="button" data-share="${movie.id}">${shareIcon}<span>Compartilhar</span></button>
           </div>
         </div>
       </div>
@@ -453,7 +456,13 @@ function syncFavoriteButtons() {
   });
 }
 
-const syncFailed = () => showToast('Não foi possível salvar o favorito na sua conta. Verifique sua conexão.');
+// A lista já desfez a mudança; aqui a tela volta a mostrar o que está salvo.
+function syncFailed(error) {
+  console.error(error);
+  showToast('Não foi possível atualizar os favoritos da sua conta. Verifique sua conexão.');
+  if (currentRoute().name === 'favoritos') renderFavorites();
+  else syncFavoriteButtons();
+}
 
 // Ao entrar: carrega os favoritos da conta e junta os que estavam no navegador.
 async function useAccountFavorites(account, uid) {
@@ -464,8 +473,9 @@ async function useAccountFavorites(account, uid) {
   if (missing.length) await account.saveFavorites(uid, missing);
   localFavorites.clear();
   favorites = createMemoryFavorites(mergeFavorites(cloud, missing), {
-    onAdd: (movie) => account.saveFavorite(uid, movie).catch(syncFailed),
-    onRemove: (id) => account.removeFavorite(uid, id).catch(syncFailed),
+    onAdd: (movie) => account.saveFavorite(uid, movie),
+    onRemove: (id) => account.removeFavorite(uid, id),
+    onError: syncFailed,
   });
   if (missing.length) {
     showToast(missing.length === 1
@@ -532,6 +542,17 @@ document.addEventListener('click', (event) => {
     else el.setAttribute('aria-label', `${label}: ${movie.title}`);
   });
   if (!saved && currentRoute().name === 'favoritos') renderFavorites();
+});
+
+document.addEventListener('click', async (event) => {
+  const button = event.target.closest('[data-share]');
+  if (!button) return;
+  const movie = movieCache.get(Number(button.dataset.share));
+  if (!movie) return;
+  const url = `${location.origin}${location.pathname}#/filme/${movie.id}`;
+  const result = await shareLink({ title: movie.title, url });
+  if (result === 'copied') showToast('Link do filme copiado.');
+  if (result === 'failed') showToast('Não foi possível copiar o link. Copie o endereço na barra do navegador.');
 });
 
 searchForm.addEventListener('submit', (event) => {

@@ -19,12 +19,12 @@ As notas de impacto são estimativas: o site ainda não mede o uso. O item 12 re
 | Nº | Melhoria | Tipo | Impacto | Esforço | ROI | Fase |
 | --- | --- | --- | :-: | :-: | :-: | --- |
 | 01 | [Corrigir injeção de HTML no painel](1-ganhos-rapidos.md#01-corrigir-injeção-de-html-no-painel) (feito) | Segurança | 5 | 1 | **5,0** | 1 |
-| 02 | [Validar tipos e tamanhos nas regras do Firestore](1-ganhos-rapidos.md#02-validar-tipos-e-tamanhos-nas-regras-do-firestore) (falta testar e publicar) | Segurança | 3 | 1 | **3,0** | 1 |
-| 03 | [Incluir o logo do TMDB](1-ganhos-rapidos.md#03-incluir-o-logo-do-tmdb) | Conformidade | 3 | 1 | **3,0** | 1 |
-| 04 | [Prévia de link e ícone do site](1-ganhos-rapidos.md#04-prévia-de-link-e-ícone-do-site) | Divulgação | 2 | 1 | **2,0** | 1 |
-| 05 | [Botão de compartilhar filme](1-ganhos-rapidos.md#05-botão-de-compartilhar-filme) | Produto | 2 | 1 | **2,0** | 1 |
-| 06 | [Desfazer o favorito quando a gravação falha](1-ganhos-rapidos.md#06-desfazer-o-favorito-quando-a-gravação-falha) | Correção | 2 | 1 | **2,0** | 1 |
-| 07 | [Impedir que um pull request cancele o deploy](1-ganhos-rapidos.md#07-impedir-que-um-pull-request-cancele-o-deploy) | Infraestrutura | 2 | 1 | **2,0** | 1 |
+| 02 | [Validar tipos e tamanhos nas regras do Firestore](1-ganhos-rapidos.md#02-validar-tipos-e-tamanhos-nas-regras-do-firestore) (feito) | Segurança | 3 | 1 | **3,0** | 1 |
+| 03 | [Incluir o logo do TMDB](1-ganhos-rapidos.md#03-incluir-o-logo-do-tmdb) (feito) | Conformidade | 3 | 1 | **3,0** | 1 |
+| 04 | [Prévia de link e ícone do site](1-ganhos-rapidos.md#04-prévia-de-link-e-ícone-do-site) (feito) | Divulgação | 2 | 1 | **2,0** | 1 |
+| 05 | [Botão de compartilhar filme](1-ganhos-rapidos.md#05-botão-de-compartilhar-filme) (feito) | Produto | 2 | 1 | **2,0** | 1 |
+| 06 | [Desfazer o favorito quando a gravação falha](1-ganhos-rapidos.md#06-desfazer-o-favorito-quando-a-gravação-falha) (feito) | Correção | 2 | 1 | **2,0** | 1 |
+| 07 | [Impedir que um pull request cancele o deploy](1-ganhos-rapidos.md#07-impedir-que-um-pull-request-cancele-o-deploy) (feito) | Infraestrutura | 2 | 1 | **2,0** | 1 |
 | 08 | [Voltar para o mesmo ponto da lista](2-apostas-principais.md#08-voltar-para-o-mesmo-ponto-da-lista) | Produto | 4 | 2 | **2,0** | 2 |
 | 09 | [Acabar com a chave do TMDB por visitante](2-apostas-principais.md#09-acabar-com-a-chave-do-tmdb-por-visitante) | Produto | 5 | 3 | **1,7** | 2 |
 | 10 | [Filtros combinados](2-apostas-principais.md#10-filtros-combinados) | Produto | 5 | 3 | **1,7** | 2 |
@@ -41,9 +41,8 @@ O item 11 aparece depois do 10, apesar do ROI maior, porque depende dele.
 
 ## Por onde começar
 
-1. **Item 01.** Corrigido em 15/12/2026.
-2. **O restante da fase 1, começando pelo item 02.** São mudanças pequenas e independentes.
-3. **Item 09.** Não tem o maior ROI, mas tem o maior impacto: hoje quem abre o site publicado só vê um formulário de chave. Enquanto isso não mudar, poucas pessoas chegam a usar as outras melhorias. Se possível, faça o item 12 antes, para comparar o uso antes e depois.
+1. **Fase 1.** Concluída em 15/12/2026.
+2. **Item 09.** Não tem o maior ROI, mas tem o maior impacto: hoje quem abre o site publicado só vê um formulário de chave. Enquanto isso não mudar, poucas pessoas chegam a usar as outras melhorias. Se possível, faça o item 12 antes, para comparar o uso antes e depois.
 
 ## Fases
 

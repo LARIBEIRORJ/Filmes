@@ -638,10 +638,12 @@ main > .status { padding-block: 6rem; }
   width: var(--page); margin: 0 auto;
   padding: 2rem 0 2.5rem;
   border-top: 1px solid rgb(27 32 48 / .15);
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem;
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem 1.5rem;
   font-size: .875rem; color: var(--muted);
 }
 .footer p { margin: 0; max-width: 60ch; }
+.tmdb-logo { padding: .2rem 0; }
+.footer .link-button { margin-left: auto; }
 
 /* ---------- Telas pequenas ---------- */
 
@@ -653,6 +655,8 @@ main > .status { padding-block: 6rem; }
   .detail-body { grid-template-columns: 1fr; margin-top: -6rem; }
   .detail-poster { width: 150px; }
   .detail-info { padding-top: 0; }
+
+  .footer .link-button { margin-left: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -43,21 +43,37 @@ export function createFavorites(storage = globalThis.localStorage) {
 }
 
 // Favoritos de quem entrou na conta: lista em memória; cada mudança
-// é repassada para onAdd/onRemove, que gravam no Firestore.
-export function createMemoryFavorites(initial = [], { onAdd = () => {}, onRemove = () => {} } = {}) {
+// é repassada para onAdd/onRemove, que gravam no Firestore. Se a gravação
+// falhar, a mudança é desfeita e onError é chamado.
+export function createMemoryFavorites(initial = [], { onAdd = () => {}, onRemove = () => {}, onError = () => {} } = {}) {
   let list = [...initial];
+  const lastChange = new Map(); // id -> última mudança, para uma falha antiga não desfazer uma escolha nova
+
+  async function persist(id, write, undo) {
+    const change = Symbol(id);
+    lastChange.set(id, change);
+    try {
+      await write();
+    } catch (error) {
+      if (lastChange.get(id) === change) undo();
+      onError(error);
+    }
+  }
+
   return {
     all: () => [...list],
     has: (id) => list.some((movie) => movie.id === id),
     toggle(movie) {
-      if (list.some((item) => item.id === movie.id)) {
+      const index = list.findIndex((item) => item.id === movie.id);
+      if (index >= 0) {
+        const removed = list[index];
         list = list.filter((item) => item.id !== movie.id);
-        onRemove(movie.id);
+        persist(movie.id, () => onRemove(movie.id), () => { list = list.toSpliced(index, 0, removed); });
         return false;
       }
       const summary = summarize(movie);
       list = [summary, ...list];
-      onAdd(summary);
+      persist(movie.id, () => onAdd(summary), () => { list = list.filter((item) => item.id !== movie.id); });
       return true;
     },
     clear() { list = []; },

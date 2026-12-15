@@ -1,6 +1,6 @@
 # Fase 1: ganhos rápidos
 
-Mudanças pequenas e independentes, todas com esforço 1. [Voltar ao ranking](README.md)
+Mudanças pequenas e independentes, todas com esforço 1. **Fase concluída em 15/12/2026.** [Voltar ao ranking](README.md)
 
 ## 01. Corrigir injeção de HTML no painel
 
@@ -16,88 +16,72 @@ Mudanças pequenas e independentes, todas com esforço 1. [Voltar ao ranking](RE
 
 ## 02. Validar tipos e tamanhos nas regras do Firestore
 
-**Impacto 3 · Esforço 1 · ROI 3,0 · Escrito em 15/12/2026; falta testar no simulador e publicar no console**
+**Impacto 3 · Esforço 1 · ROI 3,0 · Feito em 15/12/2026**
 
-**Problema.** As regras conferiam quais campos existem, mas quase nunca o que há neles:
+**Problema.** As regras conferiam quais campos existiam, mas quase nunca o que havia neles. Uma pessoa podia gravar dados malformados que impediam o painel de carregar, favoritos enormes que gastavam a cota gratuita ou um perfil sem data de cadastro, que não aparecia na lista do administrador.
 
-- `providers` aceita qualquer valor. O item 01 protegeu a tela, mas o dado inválido ainda pode ser gravado.
-- `createdAt` e `lastLoginAt` também aceitam qualquer valor, e um objeto malformado pode impedir o painel de carregar.
-- Os campos dos favoritos não têm limite de tamanho. Uma conta pode gravar documentos enormes e gastar a cota gratuita do projeto.
-- `createdAt` não é obrigatório no cadastro. Como o painel ordena por esse campo, um perfil criado sem ele não aparece na lista do administrador.
+**O que foi feito**
 
-**O que fazer**
-
-- Exigir todos os campos na criação do perfil, com `createdAt == request.time`. Exigir o mesmo de `lastLoginAt`, também nas alterações.
-- Exigir que `providers` seja uma lista curta.
-- Nos favoritos, exigir que o `id` seja igual ao do documento e limitar tipo e tamanho dos demais campos. Aceitar `null`, que o app grava quando falta um dado.
-- Publicar as regras no console do Firebase, porque o deploy do site não faz isso.
-
-**Pronto quando** o simulador de regras do console recusar cada caso acima e o cadastro e os favoritos continuarem funcionando no site.
+- O cadastro exige todos os campos, com as datas do servidor.
+- A forma de login aceita só e-mail e senha ou Google. Ao ativar outra no Firebase, inclua-a em `validProviders` ([firestore.rules](../firestore.rules)).
+- Nos favoritos, o `id` precisa ser igual ao do documento, e os demais campos têm tipo e tamanho limitados.
+- O site envia os favoritos do navegador em lotes de 10, para não passar do limite de expressões do Firestore.
+- As regras foram publicadas no console do Firebase e conferidas no site. Os testes automatizados ficam para o [item 14](3-evolucao.md#14-testar-e-publicar-as-regras-automaticamente).
 
 ## 03. Incluir o logo do TMDB
 
-**Impacto 3 · Esforço 1 · ROI 3,0**
+**Impacto 3 · Esforço 1 · ROI 3,0 · Feito em 15/12/2026**
 
-**Problema.** Os [termos da API do TMDB](https://www.themoviedb.org/api-terms-of-use) pedem o logo deles, com menos destaque que a marca do site, além do aviso de que o produto não é endossado. O rodapé tem o aviso, mas não o logo. Todo o catálogo depende dessa API.
+**Problema.** Os [termos da API do TMDB](https://www.themoviedb.org/api-terms-of-use) pedem o logo deles, com menos destaque que a marca do site. O rodapé tinha só o aviso em texto.
 
-**O que fazer**
+**O que foi feito**
 
-- Baixar um logo oficial, guardá-lo no repositório e mostrá-lo no rodapé.
-- Incluir a pasta da imagem no deploy: hoje o workflow copia só `index.html`, `css` e `js`.
-
-**Pronto quando** o logo aparecer no site publicado, no celular e no computador.
+- O rodapé mostra o [logo oficial](https://www.themoviedb.org/about/logos-attribution), sem alterações e com link para o TMDB.
+- A pasta `img` entrou no deploy.
 
 ## 04. Prévia de link e ícone do site
 
-**Impacto 2 · Esforço 1 · ROI 2,0**
+**Impacto 2 · Esforço 1 · ROI 2,0 · Feito em 15/12/2026**
 
-**Problema.** O `index.html` não tem etiquetas Open Graph nem ícone. Um link enviado no WhatsApp ou no LinkedIn aparece sem imagem, e a aba do navegador fica com o ícone genérico.
+**Problema.** Um link do site enviado em uma conversa aparecia sem imagem, e a aba do navegador ficava com o ícone genérico.
 
-**O que fazer**
+**O que foi feito**
 
-- Criar um ícone e uma imagem de 1200 × 630 com a identidade do site.
-- Adicionar `og:title`, `og:description`, `og:image`, `og:url` e `twitter:card`.
+- O [index.html](../index.html) tem etiquetas Open Graph, imagem de 1200 × 630 e ícones.
 
-**Limite.** A prévia será a mesma para todos os filmes, porque o trecho depois do `#` não chega ao servidor.
-
-**Pronto quando** o link do site mostrar título, descrição e imagem em uma conversa do WhatsApp.
+**Limite.** A prévia é a mesma para todos os filmes, porque o trecho depois do `#` não chega ao servidor. Quem publicar uma cópia do projeto precisa trocar o endereço em `og:url` e `og:image`.
 
 ## 05. Botão de compartilhar filme
 
-**Impacto 2 · Esforço 1 · ROI 2,0**
+**Impacto 2 · Esforço 1 · ROI 2,0 · Feito em 15/12/2026**
 
-**Problema.** Cada filme já tem endereço próprio, mas a tela não oferece um jeito de enviá-lo.
+**Problema.** Cada filme já tinha endereço próprio, mas a tela não oferecia um jeito de enviá-lo.
 
-**O que fazer**
+**O que foi feito**
 
-- Adicionar "Compartilhar" ao lado de "Salvar nos favoritos".
-- Usar `navigator.share` quando existir. Nos outros navegadores, copiar o link e confirmar com o aviso rápido que o site já tem.
+- A página do filme tem o botão "Compartilhar". Ele abre o menu do aparelho ou, se não houver, copia o link ([share.js](../js/share.js)).
 
-**Depende de.** Rende mais depois do item 09: hoje, quem recebe o link encontra o formulário de chave.
-
-**Pronto quando** funcionar no celular e no computador, sem mostrar erro se a pessoa cancelar.
+**Limite.** Até o item 09, quem recebe o link e ainda não tem chave do TMDB encontra o formulário de chave.
 
 ## 06. Desfazer o favorito quando a gravação falha
 
-**Impacto 2 · Esforço 1 · ROI 2,0**
+**Impacto 2 · Esforço 1 · ROI 2,0 · Feito em 15/12/2026**
 
-**Problema.** Com a conta aberta, o coração muda antes de o Firestore responder. Se a gravação falhar, aparece um aviso, mas o coração continua marcado ([app.js, linhas 466 a 469](../js/app.js#L466-L469)). O filme some quando a pessoa recarrega a página.
+**Problema.** Quando o Firestore recusava a gravação, o coração continuava marcado, e o filme sumia ao recarregar a página.
 
-**O que fazer**
+**O que foi feito**
 
-- Reverter a lista em memória quando `onAdd` ou `onRemove` falharem.
-- Atualizar os botões com `syncFavoriteButtons`, que já existe.
+- A lista desfaz a mudança que falhou e a tela é atualizada, com um aviso ([favorites.js](../js/favorites.js)).
+- Se a pessoa já tiver mudado de ideia, uma falha antiga não desfaz a escolha mais recente.
 
-**Pronto quando** um teste com uma gravação que falha mostrar a lista de volta ao estado anterior.
+**Limite.** Sem internet, o Firestore espera a conexão voltar em vez de recusar. Nesse caso o coração continua marcado até a resposta chegar.
 
 ## 07. Impedir que um pull request cancele o deploy
 
-**Impacto 2 · Esforço 1 · ROI 2,0**
+**Impacto 2 · Esforço 1 · ROI 2,0 · Feito em 15/12/2026**
 
-**Problema.** O workflow usa o mesmo grupo de concorrência (`pages`) para pull requests e para a `main`, com `cancel-in-progress: true` ([pages.yml](../.github/workflows/pages.yml)). Abrir um pull request durante uma publicação cancela essa publicação.
+**Problema.** Pull requests e a `main` usavam o mesmo grupo de concorrência. Abrir um pull request durante uma publicação a cancelava.
 
-**O que fazer**
+**O que foi feito**
 
-- Incluir a referência no grupo, como em `pages-${{ github.ref }}`.
-
-**Pronto quando** um pull request aberto durante um deploy não interromper a publicação.
+- Cada branch ou pull request tem o próprio grupo ([pages.yml](../.github/workflows/pages.yml)).

@@ -4,7 +4,7 @@ O Sessão é um site de catálogo de filmes em português, feito com HTML, CSS e
 
 - **Site:** [laribeirorj.github.io/Filmes](https://laribeirorj.github.io/Filmes/)
 - **Repositório:** [github.com/LARIBEIRORJ/Filmes](https://github.com/LARIBEIRORJ/Filmes)
-- **Situação em 15/12/2026:** versão 1.0.0, com 38 testes automatizados passando
+- **Situação em 15/12/2026:** versão 1.0.0, com 45 testes automatizados passando
 
 Este documento explica o que o projeto faz e como funciona por dentro. Para instalar, configurar as chaves e publicar, siga o [README](README.md).
 
@@ -80,7 +80,9 @@ flowchart LR
 | `js/validation.js` | Validação de formulários e mensagens de erro em português |
 | `js/users.js` | Filtros e textos usados no perfil e no painel |
 | `js/ui.js` | Avisos rápidos na tela |
+| `js/share.js` | Compartilhar ou copiar o link de um filme |
 | `css/styles.css` | Tema, layout e responsividade |
+| `img/` | Ícones, imagem da prévia de link e logo do TMDB |
 | `firestore.rules` | Regras de acesso ao banco |
 
 ## Como as partes principais funcionam
@@ -98,7 +100,7 @@ A disponibilidade vem do JustWatch, por meio do TMDB, e é dividida em grátis e
 
 ### Favoritos
 
-Sem conta, os favoritos ficam no `localStorage`. Quando a pessoa entra, o app carrega os favoritos da conta, acrescenta os que estavam no navegador e limpa a cópia local. Depois disso, cada mudança é gravada no Firestore.
+Sem conta, os favoritos ficam no `localStorage`. Quando a pessoa entra, o app carrega os favoritos da conta, acrescenta os que estavam no navegador e limpa a cópia local. Depois disso, cada mudança é gravada no Firestore. Se a gravação for recusada, a mudança é desfeita na tela.
 
 ### Contas
 
@@ -150,9 +152,9 @@ O layout se adapta ao celular. O site tem link para pular ao conteúdo, foco vis
 
 ## Testes e publicação
 
-Os testes rodam com `npm test` e cobrem formatação, favoritos, validação e filtros do painel. As telas, as chamadas ao TMDB e ao Firebase e as regras do Firestore não têm testes automatizados.
+Os testes rodam com `npm test` e cobrem formatação, favoritos, compartilhamento, validação e filtros do painel. As telas, as chamadas ao TMDB e ao Firebase e as regras do Firestore não têm testes automatizados.
 
-A cada push na `main`, o GitHub Actions roda os testes e, se passarem, publica `index.html`, `css/` e `js/` no GitHub Pages. As regras do Firestore ficam fora desse processo: qualquer mudança em `firestore.rules` precisa ser publicada manualmente no console do Firebase.
+A cada push na `main`, o GitHub Actions roda os testes e, se passarem, publica `index.html`, `css/`, `img/` e `js/` no GitHub Pages. As regras do Firestore ficam fora desse processo: qualquer mudança em `firestore.rules` precisa ser publicada manualmente no console do Firebase.
 
 ## Limitações conhecidas
 
@@ -179,6 +181,8 @@ Ideias ainda não planejadas nem iniciadas:
 | 12/12/2026 | Lista de filmes grátis e separação dos não lançados |
 | 12/12/2026 | Links para as plataformas |
 | 12/12/2026 | Contas de usuário e painel de administração |
+| 15/12/2026 | Correções de segurança no painel e nas regras do Firestore |
+| 15/12/2026 | Compartilhamento de filmes, prévia de link, ícone e logo do TMDB |
 
 ## Créditos
 

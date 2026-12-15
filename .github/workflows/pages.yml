@@ -12,8 +12,9 @@ permissions:
   pages: write
   id-token: write
 
+# Um grupo por branch ou pull request: um PR não cancela a publicação da main.
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -38,7 +39,7 @@ jobs:
       - name: Monta só os arquivos do site
         run: |
           mkdir _site
-          cp -r index.html css js _site/
+          cp -r index.html css img js _site/
           rm -f _site/js/config.js
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5

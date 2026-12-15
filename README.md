@@ -42,6 +42,7 @@ O visual parte da sala de cinema: o fundo cinza-prata lembra a tela de projeçã
 - Contas de usuário com Firebase Authentication: cadastro e login por e-mail e senha ou Google, botão para mostrar a senha, recuperação de senha por e-mail, confirmação de e-mail, troca de senha e exclusão da própria conta
 - Painel de administração: lista, busca e filtros de usuários, promoção a administrador e bloqueio de contas, com regras de segurança no Firestore
 - Paginação com "Carregar mais filmes"
+- Botão para compartilhar o filme pelo menu do aparelho ou copiando o link
 - URLs compartilháveis (`#/filme/603`, `#/busca/matrix`, `#/genero/28`)
 - Conteúdo em português (`language=pt-BR`)
 - Layout responsivo, navegação por teclado e suporte a `prefers-reduced-motion`
@@ -74,7 +75,7 @@ No VS Code, a extensão **Live Server** também funciona.
 
 ## Publicar no GitHub Pages
 
-O repositório já traz o workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml). A cada push na `main`, ele roda os testes e, se passarem, publica o site. Só os arquivos do app vão para o ar (`index.html`, `css/` e `js/`), e o `js/config.js` é sempre excluído.
+O repositório já traz o workflow [`.github/workflows/pages.yml`](.github/workflows/pages.yml). A cada push na `main`, ele roda os testes e, se passarem, publica o site. Só os arquivos do app vão para o ar (`index.html`, `css/`, `img/` e `js/`), e o `js/config.js` é sempre excluído.
 
 1. Crie um repositório no GitHub e envie o código (`git push -u origin main`).
 2. No repositório, abra **Settings → Pages** e, em **Source**, escolha **GitHub Actions**.
@@ -115,6 +116,7 @@ Para usar com o seu próprio projeto:
 ├── index.html            # estrutura da página
 ├── css/
 │   └── styles.css        # tema, layout e responsividade
+├── img/                  # ícones, prévia de link e logo do TMDB
 ├── js/
 │   ├── app.js            # rotas, telas e eventos
 │   ├── api.js            # cliente da API do TMDB
@@ -127,6 +129,7 @@ Para usar com o seu próprio projeto:
 │   ├── validation.js     # validação dos formulários e mensagens de erro em português
 │   ├── users.js          # filtros e formatação usados no painel
 │   ├── ui.js             # avisos rápidos na tela
+│   ├── share.js          # compartilhar ou copiar o link de um filme
 │   └── config.example.js # modelo do arquivo com a chave
 ├── firestore.rules       # regras de segurança do banco
 ├── tests/                # testes unitários
@@ -140,7 +143,7 @@ Para usar com o seu próprio projeto:
 npm test
 ```
 
-Os testes cobrem a formatação dos dados (nota, duração, datas, classificação indicativa, escolha do trailer), o escape de HTML, os favoritos (no navegador e na conta), a validação dos formulários de conta, a tradução dos erros do Firebase e os filtros do painel de administração.
+Os testes cobrem a formatação dos dados (nota, duração, datas, classificação indicativa, escolha do trailer), o escape de HTML, os favoritos (no navegador e na conta), o compartilhamento de links, a validação dos formulários de conta, a tradução dos erros do Firebase e os filtros do painel de administração.
 
 ## Decisões técnicas
 
