@@ -43,3 +43,13 @@ test('formatDateTime trata datas ausentes', () => {
   assert.equal(formatDateTime(null), '–');
   assert.match(formatDateTime(new Date(2026, 11, 12, 14, 5)), /12\/12\/2026.*14:05/);
 });
+
+test('providerLabel não repassa valores desconhecidos, que podem conter HTML', () => {
+  assert.equal(providerLabel(['<img src=x onerror=alert(1)>']), 'Outro');
+  assert.equal(providerLabel(['google.com', '<b>x</b>']), 'Google e Outro');
+  assert.equal(providerLabel(['constructor', '__proto__']), 'Outro e Outro');
+});
+
+test('providerLabel aceita valores que não são lista', () => {
+  for (const value of ['texto', null, undefined, 42, {}]) assert.equal(providerLabel(value), '–');
+});

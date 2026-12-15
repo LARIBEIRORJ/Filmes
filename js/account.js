@@ -369,7 +369,7 @@ function renderProfile(view, current) {
             <button class="btn" type="submit">Salvar nome</button>
           </form>
           <dl class="facts">
-            <div><dt>Forma de login</dt><dd>${providerLabel(user.providerData.map((p) => p.providerId))}</dd></div>
+            <div><dt>Forma de login</dt><dd>${escapeHtml(providerLabel(user.providerData.map((p) => p.providerId)))}</dd></div>
             <div><dt>Conta criada em</dt><dd>${formatLongDate(profile?.createdAt)}</dd></div>
             <div><dt>E-mail</dt><dd id="email-status">${user.emailVerified ? 'Confirmado' : 'Ainda não confirmado'}</dd></div>
           </dl>

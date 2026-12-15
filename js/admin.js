@@ -88,7 +88,7 @@ export function renderAdmin(view, current) {
       <tr${user.blocked ? ' class="is-blocked"' : ''}>
         <td><strong>${escapeHtml(user.name || '–')}</strong>${isMe ? ' <span class="tag">Você</span>' : ''}
           <span class="muted user-email">${escapeHtml(user.email)}</span></td>
-        <td>${providerLabel(user.providers)}</td>
+        <td>${escapeHtml(providerLabel(user.providers))}</td>
         <td>${formatDateTime(user.createdAt)}</td>
         <td>${formatDateTime(user.lastLoginAt)}</td>
         <td><span class="tag${isAdmin ? ' tag-admin' : ''}">${isAdmin ? 'Administrador' : 'Usuário'}</span></td>

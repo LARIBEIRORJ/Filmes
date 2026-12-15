@@ -4,7 +4,7 @@ O Sessão é um site de catálogo de filmes em português, feito com HTML, CSS e
 
 - **Site:** [laribeirorj.github.io/Filmes](https://laribeirorj.github.io/Filmes/)
 - **Repositório:** [github.com/LARIBEIRORJ/Filmes](https://github.com/LARIBEIRORJ/Filmes)
-- **Situação em 15/12/2026:** versão 1.0.0, com 36 testes automatizados passando
+- **Situação em 15/12/2026:** versão 1.0.0, com 38 testes automatizados passando
 
 Este documento explica o que o projeto faz e como funciona por dentro. Para instalar, configurar as chaves e publicar, siga o [README](README.md).
 

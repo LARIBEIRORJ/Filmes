@@ -1,9 +1,12 @@
 // Funções puras usadas no perfil e no painel de administração.
 
-const PROVIDERS = { password: 'E-mail e senha', 'google.com': 'Google' };
+const PROVIDERS = new Map([['password', 'E-mail e senha'], ['google.com', 'Google']]);
 
-export function providerLabel(providerIds = []) {
-  const labels = providerIds.map((id) => PROVIDERS[id] || id);
+// A lista vem do perfil, que a própria pessoa pode alterar: valores desconhecidos
+// nunca são repassados para a tela.
+export function providerLabel(providerIds) {
+  const ids = Array.isArray(providerIds) ? providerIds : [];
+  const labels = ids.map((id) => PROVIDERS.get(id) || 'Outro');
   return labels.length ? labels.join(' e ') : '–';
 }
 
