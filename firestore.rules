@@ -47,8 +47,10 @@ service cloud.firestore {
           && request.resource.data.blocked is bool
         );
 
-      // A pessoa pode excluir a própria conta; administradores removem registros de outros.
-      allow delete: if isSelf(userId) || (isAdmin() && !isSelf(userId));
+      // A pessoa pode excluir a própria conta, menos se estiver bloqueada: senão ela
+      // apagaria o perfil e criaria outro, desbloqueado. Administradores removem registros de outros.
+      allow delete: if (isSelf(userId) && resource.data.blocked == false)
+        || (isAdmin() && !isSelf(userId));
 
       match /favoritos/{movieId} {
         // Administradores leem só para conseguir apagar o registro de alguém.
