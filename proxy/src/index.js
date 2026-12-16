@@ -19,13 +19,18 @@ const MAX_VALUE_LENGTH = 200;
 
 // allow: parâmetros aceitos do site. fixed: valores que o site não pode mudar.
 // ttl: por quanto tempo a resposta fica no cache da Cloudflare.
+// reduce: descarta o que o site não usa, quando a resposta do TMDB é grande.
 const ROUTES = [
   { path: /^\/genre\/movie\/list$/, ttl: 24 * HOUR },
   { path: /^\/trending\/movie\/week$/, allow: ['page'], ttl: HOUR },
   { path: /^\/movie\/(now_playing|popular|top_rated)$/, allow: ['page', 'region'], ttl: HOUR },
   {
     path: /^\/discover\/movie$/,
-    allow: ['page', 'sort_by', 'with_genres', 'watch_region', 'with_watch_monetization_types', 'primary_release_date.gte'],
+    allow: [
+      'page', 'sort_by', 'with_genres', 'watch_region', 'with_watch_monetization_types', 'with_watch_providers',
+      'primary_release_date.gte', 'primary_release_date.lte', 'vote_average.gte', 'vote_count.gte',
+      'with_runtime.gte', 'with_runtime.lte',
+    ],
     fixed: { include_adult: 'false' },
     ttl: HOUR,
   },
@@ -37,6 +42,20 @@ const ROUTES = [
       include_video_language: 'pt,en',
     },
     ttl: 6 * HOUR,
+  },
+  {
+    path: /^\/watch\/providers\/movie$/,
+    fixed: { watch_region: 'BR' },
+    ttl: 24 * HOUR,
+    reduce: ({ results }) => ({
+      results: results.map(({ provider_id, provider_name, logo_path, display_priority }) =>
+        ({ provider_id, provider_name, logo_path, display_priority })),
+    }),
+  },
+  {
+    path: /^\/movie\/\d{1,10}\/watch\/providers$/,
+    ttl: 6 * HOUR,
+    reduce: ({ results }) => ({ results: { BR: results.BR ?? {} } }),
   },
 ];
 
@@ -104,7 +123,8 @@ async function handle(request, env, ctx, url) {
     return json(502, { error: 'O TMDB respondeu com erro.' });
   }
 
-  const response = new Response(upstream.body, {
+  const body = route.reduce ? JSON.stringify(route.reduce(await upstream.json())) : upstream.body;
+  const response = new Response(body, {
     headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': `public, max-age=${route.ttl}` },
   });
   ctx.waitUntil(caches.default.put(cacheKey, response.clone()));

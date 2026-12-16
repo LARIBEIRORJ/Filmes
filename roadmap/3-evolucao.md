@@ -56,7 +56,7 @@ Melhorias que rendem mais depois das fases anteriores. [Voltar ao ranking](READM
 
 **Impacto 3 · Esforço 3 · ROI 1,0**
 
-**Problema.** Os 57 testes cobrem só funções isoladas e o intermediário do TMDB. Rotas, telas e login não são testados, e o deploy é automático: um erro em `app.js` pode ir ao ar com todos os testes passando.
+**Problema.** Os 73 testes cobrem só funções isoladas e o intermediário do TMDB. Rotas, telas e login não são testados, e o deploy é automático: um erro em `app.js` pode ir ao ar com todos os testes passando.
 
 **O que fazer**
 

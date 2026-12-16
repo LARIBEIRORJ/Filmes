@@ -21,7 +21,7 @@
 
 ## Sobre
 
-O Sessão é uma aplicação web para explorar filmes: ver o que está em alta, buscar por título, navegar por gênero e abrir uma página com sinopse, elenco, classificação indicativa e trailer. Os favoritos ficam salvos no próprio navegador.
+O Sessão é uma aplicação web para explorar filmes: ver o que há nas plataformas que você assina, buscar por título, navegar por gênero e abrir uma página com sinopse, elenco, classificação indicativa e trailer. Os favoritos ficam salvos no próprio navegador.
 
 O projeto não usa frameworks nem etapa de build. A ideia é mostrar domínio da base da web: módulos ES, `fetch`, roteamento por hash, acessibilidade e CSS responsivo sem bibliotecas.
 
@@ -29,6 +29,9 @@ O visual parte da sala de cinema: o fundo cinza-prata lembra a tela de projeçã
 
 ## Funcionalidades
 
+- Tela Descobrir: marque as plataformas que você assina e veja só o que já pode assistir, com filtros de grátis, gênero, ano, nota e duração que funcionam juntos
+- Link da lista filtrada, que abre a mesma lista para outra pessoa sem mudar as plataformas dela
+- Logos das suas plataformas e selo "Grátis" sobre os pôsteres
 - Listas de filmes em alta na semana, em cartaz, populares, mais bem avaliados e em breve (no Brasil)
 - Lista de filmes grátis: os que dá para ver de graça em alguma plataforma no Brasil, com ou sem anúncios
 - Filmes ainda não lançados ficam num bloco separado em todas as listas, com a data de estreia no pôster
@@ -41,7 +44,7 @@ O visual parte da sala de cinema: o fundo cinza-prata lembra a tela de projeçã
 - Painel de administração: lista, busca e filtros de usuários, promoção a administrador e bloqueio de contas, com regras de segurança no Firestore
 - Paginação com "Carregar mais filmes"
 - Botão para compartilhar o filme pelo menu do aparelho ou copiando o link
-- URLs compartilháveis (`#/filme/603`, `#/busca/matrix`, `#/genero/28`)
+- URLs compartilháveis (`#/filme/603`, `#/busca/matrix`, `#/genero/28`, `#/descobrir?genero=35&nota=7`)
 - Conteúdo em português (`language=pt-BR`)
 - Layout responsivo, navegação por teclado e suporte a `prefers-reduced-motion`
 
@@ -118,6 +121,7 @@ Para usar com o seu próprio projeto:
 ├── js/
 │   ├── app.js            # rotas, telas e eventos
 │   ├── api.js            # cliente da API do TMDB
+│   ├── discover.js       # filtros e plataformas da tela Descobrir
 │   ├── favorites.js      # favoritos no navegador e na conta
 │   ├── format.js         # formatação (datas, notas, duração) e escape de HTML
 │   ├── firebase.js       # conexão com o Firebase

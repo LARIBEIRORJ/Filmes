@@ -55,6 +55,10 @@ export const tmdb = {
       'primary_release_date.gte': fromDate,
       sort_by: 'popularity.desc', page,
     }),
+  // Filtros montados por discoverParams, em discover.js.
+  discover: (params, page = 1) => request('/discover/movie', { ...params, page }),
+  platforms: () => request('/watch/providers/movie'),
+  watchProviders: (id) => request(`/movie/${id}/watch/providers`),
   search: (query, page = 1) => request('/search/movie', { query, page }),
   // O intermediário já pede junto elenco, vídeos, recomendações e onde assistir.
   details: (id) => request(`/movie/${id}`),

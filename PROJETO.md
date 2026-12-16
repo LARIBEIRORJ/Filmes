@@ -4,7 +4,7 @@ O Sessão é um site de catálogo de filmes em português, feito com HTML, CSS e
 
 - **Site:** [laribeirorj.github.io/Filmes](https://laribeirorj.github.io/Filmes/)
 - **Repositório:** [github.com/LARIBEIRORJ/Filmes](https://github.com/LARIBEIRORJ/Filmes)
-- **Situação em 15/12/2026:** versão 1.0.0, com 57 testes automatizados passando
+- **Situação em 15/12/2026:** versão 1.0.0, com 73 testes automatizados passando
 
 Este documento explica o que o projeto faz e como funciona por dentro. Para instalar, configurar as chaves e publicar, siga o [README](README.md).
 
@@ -30,7 +30,8 @@ A navegação usa o trecho da URL depois do `#`, o que funciona em hospedagem es
 
 | Rota | Tela |
 | --- | --- |
-| `#/` | Em alta na semana, com um filme em destaque |
+| `#/`, `#/descobrir` | Descobrir: plataformas da pessoa e filtros combinados. Os filtros ficam na URL, como em `#/descobrir?genero=35&nota=7&gratis=1` |
+| `#/em-alta` | Em alta na semana, com um filme em destaque |
 | `#/em-cartaz` | Em cartaz |
 | `#/populares` | Populares |
 | `#/melhores` | Mais bem avaliados |
@@ -44,7 +45,7 @@ A navegação usa o trecho da URL depois do `#`, o que funciona em hospedagem es
 | `#/perfil` | Nome, senha, confirmação de e-mail e exclusão da conta |
 | `#/admin` | Painel de administração |
 
-Uma rota desconhecida mostra a lista "Em alta".
+Uma rota desconhecida mostra a tela Descobrir. Populares, mais bem avaliados e grátis não aparecem no menu, mas os endereços continuam funcionando.
 
 ## Arquitetura
 
@@ -73,6 +74,7 @@ flowchart LR
 | `js/api.js` | Consultas ao intermediário e tratamento dos erros de resposta |
 | `proxy/` | Intermediário do TMDB: chave, cache e limite de chamadas |
 | `js/format.js` | Datas, notas, plataformas, trailer e escape de HTML |
+| `js/discover.js` | Filtros, plataformas marcadas e sua conversão em consulta ao TMDB |
 | `js/favorites.js` | Favoritos no navegador e em memória |
 | `js/firebase.js` | Conexão com o projeto do Firebase |
 | `js/session.js` | Login, perfil, favoritos da conta e operações de administração |
@@ -94,6 +96,14 @@ flowchart LR
 - Filmes ainda não lançados ficam em um bloco separado, com a data de estreia no pôster.
 - Se a pessoa troca de tela antes de a resposta chegar, a resposta antiga é descartada.
 - O intermediário guarda as respostas por 1 a 24 horas, então uma mudança no TMDB pode demorar a aparecer.
+
+### Descobrir
+
+- As plataformas marcadas ficam no `localStorage`, na chave `sessao:plataformas`. Elas ainda não acompanham a conta.
+- Com plataformas marcadas, a lista mostra filmes incluídos na assinatura ou grátis. Aluguel e compra ficam de fora.
+- O filtro de nota exige pelo menos 200 votos, para que um filme com um único voto 10 não suba na lista.
+- O link compartilhado leva as plataformas de quem enviou. Quem abre vê a mesma lista e pode voltar para as próprias plataformas.
+- A lista do TMDB não informa as plataformas de cada filme. Para mostrar os logos, o site faz uma consulta por pôster visível, e só quando há plataformas marcadas.
 
 ### Onde assistir
 
@@ -183,6 +193,7 @@ Ideias ainda não planejadas nem iniciadas:
 | 15/12/2026 | Correções de segurança no painel e nas regras do Firestore |
 | 15/12/2026 | Compartilhamento de filmes, prévia de link, ícone e logo do TMDB |
 | 15/12/2026 | Catálogo sem chave por visitante, com intermediário na Cloudflare |
+| 15/12/2026 | Tela Descobrir, com plataformas da pessoa e filtros combinados |
 
 ## Créditos
 

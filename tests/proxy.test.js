@@ -128,6 +128,31 @@ test('o limite de chamadas responde 429 com CORS, para o site mostrar a mensagem
   assert.equal(calls.length, 0);
 });
 
+test('aceita os filtros da tela Descobrir', async () => {
+  const query = {
+    with_watch_providers: '8|1899', 'primary_release_date.lte': '2026-12-15', 'vote_average.gte': '7',
+    'vote_count.gte': '200', 'with_runtime.gte': '1', 'with_runtime.lte': '90',
+  };
+  await get('/discover/movie?' + new URLSearchParams(query));
+  for (const [name, value] of Object.entries(query)) assert.equal(calls[0].url.searchParams.get(name), value);
+});
+
+test('a lista de plataformas vai só com o necessário', async () => {
+  reply = () => Response.json({ results: [{ provider_id: 8, provider_name: 'Netflix', logo_path: '/n.jpg', display_priority: 0, display_priorities: { US: 1 } }] });
+  const response = await get('/watch/providers/movie');
+  assert.equal(calls[0].url.searchParams.get('watch_region'), 'BR');
+  assert.deepEqual(await response.json(), { results: [{ provider_id: 8, provider_name: 'Netflix', logo_path: '/n.jpg', display_priority: 0 }] });
+});
+
+test('as plataformas de um filme vão só com o Brasil', async () => {
+  reply = () => Response.json({ id: 603, results: { BR: { flatrate: [{ provider_id: 8 }] }, US: { rent: [] } } });
+  const first = await get('/movie/603/watch/providers');
+  assert.deepEqual(await first.json(), { results: { BR: { flatrate: [{ provider_id: 8 }] } } });
+  assert.equal((await get('/movie/603/watch/providers')).headers.get('x-cache'), 'HIT');
+  reply = () => Response.json({ id: 1, results: {} });
+  assert.deepEqual(await (await get('/movie/1/watch/providers')).json(), { results: { BR: {} } });
+});
+
 test('a raiz informa que o serviço está no ar', async () => {
   const response = await get('/', { origin: null });
   assert.deepEqual(await response.json(), { status: 'ok' });

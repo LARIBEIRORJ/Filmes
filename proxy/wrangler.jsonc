@@ -6,9 +6,10 @@
   "workers_dev": true,
   "preview_urls": false,
   // Por IP, em cada local da Cloudflare. É folgado porque várias pessoas podem
-  // dividir o mesmo IP, como em redes de celular.
+  // dividir o mesmo IP, como em redes de celular, e porque a tela Descobrir
+  // consulta as plataformas de cada filme que aparece.
   "ratelimits": [
-    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }
+    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 300, "period": 60 } }
   ]
   // A chave do TMDB não fica aqui: cadastre com "npx wrangler secret put TMDB_KEY".
 }

@@ -31,41 +31,36 @@ As melhorias que mais mudam a experiência de quem usa o site. [Voltar ao rankin
 **Para lembrar**
 
 - O plano gratuito permite [100 mil chamadas por dia](https://developers.cloudflare.com/workers/platform/limits/).
-- Filtros novos (item 10) precisam ser liberados na lista `ROUTES` do intermediário, e ele precisa ser publicado antes do site.
+- Filtros novos precisam ser liberados na lista `ROUTES` do intermediário, e ele precisa ser publicado antes do site.
 - A licença gratuita do TMDB não cobre uso comercial.
 
 ## 10. Filtros combinados
 
-**Impacto 5 · Esforço 3 · ROI 1,7**
+**Impacto 5 · Esforço 3 · ROI 1,7 · Feito em 15/12/2026**
 
-**Problema.** Hoje só dá para usar um critério por vez: ou gênero, ou grátis. Não é possível pedir "comédias grátis com nota acima de 7", que é a pergunta central do projeto.
+**Problema.** Só dava para usar um critério por vez: ou gênero, ou grátis. Não era possível pedir "comédias grátis com nota acima de 7", que é a pergunta central do projeto.
 
-**O que fazer**
+**O que foi feito**
 
-- Criar uma tela "Descobrir" com gênero, preço (grátis ou assinatura), ano, nota mínima e duração.
-- Usar o `/discover/movie`, que o site já chama e que aceita esses critérios juntos.
-- Exigir um mínimo de votos quando houver filtro de nota. Sem isso, filmes com um único voto 10 sobem na lista.
-- Guardar os filtros na URL, para que a busca possa ser compartilhada.
+- A tela Descobrir, que virou a página inicial, combina grátis, gênero, ano, nota mínima e duração.
+- O filtro de nota exige um mínimo de 200 votos.
+- Os filtros ficam na URL, e o botão "Compartilhar lista" copia o link com as plataformas de quem enviou.
 
 **Limite.** A busca por título do TMDB não aceita esses filtros, então eles não valem para a tela de resultados.
 
-**Pronto quando** a combinação do exemplo funcionar e o link reproduzir a mesma lista em outro navegador.
-
 ## 11. Minhas plataformas
 
-**Impacto 4 · Esforço 2 · ROI 2,0**
+**Impacto 4 · Esforço 2 · ROI 2,0 · Feito em 15/12/2026**
 
-**Problema.** "Onde assistir" mostra todas as plataformas, inclusive as que a pessoa não assina.
+**Problema.** "Onde assistir" mostrava todas as plataformas, inclusive as que a pessoa não assina.
 
-**O que fazer**
+**O que foi feito**
 
-- Deixar a pessoa marcar as plataformas que tem, com a lista que o TMDB oferece para o Brasil.
-- Adicionar o filtro "Só nas minhas plataformas" e destacá-las na página do filme.
-- Guardar a escolha no navegador. A sincronização com a conta pode vir depois e exige mudar as regras do Firestore.
+- A pessoa marca as plataformas que tem, e a tela Descobrir mostra só o que está incluído nelas.
+- Os pôsteres mostram os logos dessas plataformas, e a página do filme as destaca com "Sua plataforma".
+- A escolha fica no navegador.
 
-**Depende de.** Item 10.
-
-**Pronto quando** o filtro trouxer apenas filmes disponíveis nas plataformas marcadas.
+**Pode vir depois.** Sincronizar a escolha com a conta, o que exige mudar as regras do Firestore.
 
 ## 12. Medir o uso do site
 

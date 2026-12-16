@@ -7,6 +7,10 @@ import {
   brazilianCertification, pickTrailer, groupProviders,
   localIsoDate, addDays, isReleased, splitByRelease, formatPremiere, providerLink,
 } from './format.js';
+import {
+  parseFilters, filtersHash, hasFilters, discoverParams, choosePlatforms, createPlatformStore, matchPlatforms,
+  yearLabel, FEATURED, ORDERS, DURATIONS, RATINGS,
+} from './discover.js';
 
 const MAX_PAGES = 500; // limite imposto pela API do TMDB
 
@@ -26,10 +30,13 @@ let accountModule;
 const loadAccount = () => (accountModule ??= import('./account.js'));
 const movieCache = new Map(); // id -> resumo do filme, para o botão de favorito dos cartões
 let genres = [];
+const platformStore = createPlatformStore();
+let platformList; // promessa com as plataformas do Brasil, buscada uma vez
+const providerCache = new Map(); // id do filme -> promessa com onde assistir
 let routeToken = 0; // descarta respostas de rotas que o usuário já deixou
 
 const LISTS = {
-  '': { title: 'Em alta nesta semana', load: (page) => tmdb.trending(page), hero: true },
+  'em-alta': { title: 'Em alta nesta semana', load: (page) => tmdb.trending(page), hero: true },
   'em-cartaz': { title: 'Em cartaz', load: (page) => tmdb.list('now_playing', page) },
   'populares': { title: 'Populares', load: (page) => tmdb.list('popular', page) },
   'melhores': { title: 'Mais bem avaliados', load: (page) => tmdb.list('top_rated', page) },
@@ -61,7 +68,8 @@ function posterMarkup(path, title, size = 'w342') {
     : `<span class="poster-fallback">${escapeHtml(title)}</span>`;
 }
 
-function cardMarkup(movie) {
+// platforms: reserva o espaço dos logos, preenchido quando o cartão aparece na tela.
+function cardMarkup(movie, { platforms = false, free = false } = {}) {
   movieCache.set(movie.id, movie);
   const saved = favorites.has(movie.id);
   const premiere = isReleased(movie.release_date)
@@ -70,7 +78,9 @@ function cardMarkup(movie) {
   return `
     <li class="card">
       <a class="card-link" href="#/filme/${movie.id}">
-        <div class="poster">${posterMarkup(movie.poster_path, movie.title)}${premiere}</div>
+        <div class="poster">${posterMarkup(movie.poster_path, movie.title)}${premiere}
+          ${platforms ? `<span class="card-platforms" data-platforms="${movie.id}"></span>` : ''}
+          ${free ? freeBadge : ''}</div>
         <h3 class="card-title">${escapeHtml(movie.title)}</h3>
         <p class="card-meta">
           <span>${releaseYear(movie.release_date)}</span>
@@ -81,6 +91,8 @@ function cardMarkup(movie) {
         aria-label="${saved ? 'Remover dos favoritos' : 'Salvar nos favoritos'}: ${escapeHtml(movie.title)}">${heartIcon}</button>
     </li>`;
 }
+
+const freeBadge = '<span class="free-badge">Grátis</span>';
 
 function statusMarkup(message, { retry = false } = {}) {
   return `
@@ -104,9 +116,12 @@ function heroMarkup(movie) {
 }
 
 function providerListMarkup(providers, movie, tmdbLink) {
-  return `<ul class="providers">${providers.map((provider) => {
+  const mine = new Set(platformStore.all());
+  const sorted = providers.toSorted((a, b) => mine.has(b.id) - mine.has(a.id));
+  return `<ul class="providers">${sorted.map((provider) => {
     const { url, search } = providerLink(provider, movie.title, tmdbLink);
-    const note = provider.withAds ? '<small>Com anúncios</small>' : '';
+    const note = (provider.withAds ? '<small>Com anúncios</small>' : '')
+      + (mine.has(provider.id) ? '<small class="mine">Sua plataforma</small>' : '');
     const content = `
       ${provider.logo ? `<img src="${imageUrl(provider.logo, 'w92')}" alt="" loading="lazy">` : ''}
       <span>${escapeHtml(provider.name)}${note}</span>`;
@@ -161,12 +176,17 @@ function watchMarkup(groups, movie) {
 /* ---------- Telas ---------- */
 
 // split: filmes ainda não lançados vão para um bloco separado, abaixo dos lançados.
-function renderList({ title, subtitle = '', load, hero = false, split = true, emptyMessage }, token) {
-  view.innerHTML = `
+// root: onde desenhar; a tela Descobrir usa só a parte de baixo, com título h2.
+// onPage: chamado com os filmes de cada página já desenhada.
+function renderList({
+  title, subtitle = '', load, hero = false, split = true, emptyMessage, card = {}, onPage,
+}, token, root = view) {
+  const heading = root === view ? 'h1' : 'h2';
+  root.innerHTML = `
     <div id="hero-slot"></div>
     <section class="listing">
       <header class="listing-head">
-        <h1>${escapeHtml(title)}</h1>
+        <${heading}>${escapeHtml(title)}</${heading}>
         ${subtitle ? `<p>${escapeHtml(subtitle)}</p>` : ''}
       </header>
       <h2 class="listing-subhead" id="released-title" hidden>Já lançados</h2>
@@ -179,9 +199,9 @@ function renderList({ title, subtitle = '', load, hero = false, split = true, em
       <div class="more" id="more"></div>
     </section>`;
 
-  const grid = view.querySelector('#grid');
-  const upcomingGrid = view.querySelector('#grid-upcoming');
-  const more = view.querySelector('#more');
+  const grid = root.querySelector('#grid');
+  const upcomingGrid = root.querySelector('#grid-upcoming');
+  const more = root.querySelector('#more');
   let page = 1;
 
   async function loadPage() {
@@ -199,22 +219,23 @@ function renderList({ title, subtitle = '', load, hero = false, split = true, em
         // Prefere destacar um filme que já dá para assistir.
         const featured = released.find((movie) => movie.backdrop_path)
           || data.results.find((movie) => movie.backdrop_path);
-        if (featured) view.querySelector('#hero-slot').innerHTML = heroMarkup(featured);
+        if (featured) root.querySelector('#hero-slot').innerHTML = heroMarkup(featured);
       }
       if (page === 1 && !data.results.length) {
         more.innerHTML = statusMarkup(emptyMessage || 'Nenhum filme nesta lista por enquanto.');
         return;
       }
 
-      grid.insertAdjacentHTML('beforeend', released.map(cardMarkup).join(''));
-      upcomingGrid.insertAdjacentHTML('beforeend', upcoming.map(cardMarkup).join(''));
+      grid.insertAdjacentHTML('beforeend', released.map((movie) => cardMarkup(movie, card)).join(''));
+      upcomingGrid.insertAdjacentHTML('beforeend', upcoming.map((movie) => cardMarkup(movie, card)).join(''));
       const hasUpcoming = upcomingGrid.children.length > 0;
-      view.querySelector('#upcoming').hidden = !hasUpcoming;
+      root.querySelector('#upcoming').hidden = !hasUpcoming;
       // O título "Já lançados" só faz sentido quando existem os dois blocos.
-      view.querySelector('#released-title').hidden = !(hasUpcoming && grid.children.length);
+      root.querySelector('#released-title').hidden = !(hasUpcoming && grid.children.length);
       const hasMore = page < Math.min(data.total_pages, MAX_PAGES);
       more.innerHTML = hasMore ? '<button class="btn" type="button" data-more>Carregar mais filmes</button>' : '';
       page += 1;
+      onPage?.();
     } catch (error) {
       if (token !== routeToken) return;
       more.innerHTML = statusMarkup(error.message, { retry: true });
@@ -225,6 +246,208 @@ function renderList({ title, subtitle = '', load, hero = false, split = true, em
     if (event.target.closest('[data-more], [data-retry]')) loadPage();
   });
   loadPage();
+}
+
+/* ---------- Descobrir ---------- */
+
+const option = (value, label, selected) =>
+  `<option value="${value}"${value === selected ? ' selected' : ''}>${escapeHtml(label)}</option>`;
+
+function filterSelect(name, label, anyLabel, options, selected) {
+  return `
+    <label class="filter${selected ? ' is-on' : ''}"><span>${label}</span>
+      <select name="${name}">${option('', anyLabel, selected)}${options.map(([value, text]) => option(value, text, selected)).join('')}</select>
+    </label>`;
+}
+
+// selected: um ano fora da lista, vindo de um link, também aparece no filtro.
+function yearOptions(selected) {
+  const current = new Date().getFullYear();
+  const years = Array.from({ length: 5 }, (_, index) => String(current - index));
+  const values = [...years, '2010s', '2000s', '1990s', '1980s', '1970s', '1960s', '1950s'];
+  if (selected && !values.includes(selected)) values.push(selected);
+  return values.map((value) => [value, yearLabel(value)]);
+}
+
+const genreOptions = () => genres.map((genre) => [String(genre.id), genre.name]);
+
+function platformMarkup(platform, on) {
+  return `<li><button class="platform" type="button" data-platform="${platform.id}" aria-pressed="${on}">
+    <img src="${imageUrl(platform.logo, 'w92')}" alt="" width="52" height="52">
+    <span>${escapeHtml(platform.name)}</span><small>${on ? 'Marcada' : 'Adicionar'}</small></button></li>`;
+}
+
+function renderDiscover(query, token) {
+  let filters = parseFilters(query);
+  let listToken = token;
+  // Num link compartilhado valem as plataformas do link, sem mexer nas da pessoa.
+  const selected = () => filters.plataformas ?? platformStore.all();
+  const years = yearOptions(filters.ano);
+
+  view.innerHTML = `
+    <section class="discover-band">
+      <div class="discover-inner">
+        <h1>O que tem no que você assina</h1>
+        <p id="discover-lead"></p>
+        <ul class="platforms" id="platforms" aria-label="Plataformas"></ul>
+        <button class="more-platforms" id="more-platforms" type="button" aria-expanded="false" hidden></button>
+      </div>
+    </section>
+    <form class="filters" id="filters" aria-label="Filtros">
+      <label class="filter filter-check"><input type="checkbox" name="gratis" value="1"${filters.gratis ? ' checked' : ''}><span>Só grátis</span></label>
+      ${filterSelect('genero', 'Gênero', 'Todos', genreOptions(), filters.genero)}
+      ${filterSelect('ano', 'Ano', 'Qualquer', years, filters.ano)}
+      ${filterSelect('nota', 'Nota', 'Qualquer', RATINGS.map((value) => [value, `${value} ou mais`]), filters.nota)}
+      ${filterSelect('duracao', 'Duração', 'Qualquer', Object.entries(DURATIONS).map(([value, { label }]) => [value, label]), filters.duracao)}
+      ${filterSelect('ordem', 'Ordenar por', ORDERS[''].label, Object.entries(ORDERS).filter(([value]) => value).map(([value, { label }]) => [value, label]), filters.ordem)}
+      <button class="text-button" type="button" data-clear>Limpar filtros</button>
+      <button class="text-button" type="button" data-share-list>Compartilhar lista</button>
+    </form>
+    <div id="discover-list"></div>`;
+
+  const form = view.querySelector('#filters');
+  const listRoot = view.querySelector('#discover-list');
+  const platformsRoot = view.querySelector('#platforms');
+  const moreButton = view.querySelector('#more-platforms');
+
+  // O gênero do link pode chegar antes da lista de gêneros.
+  if (!genres.length) view.addEventListener('genres-loaded', () => {
+    if (!form.isConnected) return;
+    form.genero.innerHTML = option('', 'Todos', filters.genero) + genreOptions().map(([value, text]) => option(value, text, filters.genero)).join('');
+  }, { once: true });
+
+  function updateControls() {
+    const shared = filters.plataformas !== null;
+    view.querySelector('#discover-lead').innerHTML = shared
+      ? 'Esta lista foi compartilhada com você e usa outras plataformas. <button class="text-button" type="button" data-use-mine>Usar as minhas</button>'
+      : 'Marque suas plataformas uma vez. A lista mostra só o que você já pode ver.';
+    form.querySelectorAll('select').forEach((select) => select.closest('.filter').classList.toggle('is-on', Boolean(select.value)));
+    form.gratis.closest('.filter').classList.toggle('is-on', form.gratis.checked);
+    form.querySelector('[data-clear]').hidden = !hasFilters(filters);
+    const ids = selected();
+    platformsRoot.querySelectorAll('[data-platform]').forEach((button) => {
+      const on = ids.includes(Number(button.dataset.platform));
+      button.setAttribute('aria-pressed', String(on));
+      button.querySelector('small').textContent = on ? 'Marcada' : 'Adicionar';
+    });
+  }
+
+  function loadList() {
+    const platforms = selected();
+    const params = discoverParams(filters, platforms, localIsoDate());
+    renderList({
+      title: platforms.length ? 'Para ver agora' : filters.gratis ? 'Grátis para ver agora' : 'Todos os filmes',
+      subtitle: platforms.length ? '' : filters.gratis ? 'Em qualquer plataforma, com ou sem anúncios.' : 'Nenhuma plataforma marcada ainda.',
+      load: (page) => tmdb.discover(params, page),
+      split: false,
+      card: { platforms: platforms.length > 0, free: filters.gratis },
+      onPage: () => showCardPlatforms(listRoot, platforms),
+      emptyMessage: 'Nenhum filme com essa combinação. Tire um filtro ou marque mais plataformas.',
+    }, listToken, listRoot);
+  }
+
+  function apply(changes) {
+    filters = { ...filters, ...changes };
+    history.replaceState(null, '', filtersHash(filters));
+    lastContentHash = location.hash;
+    listToken = ++routeToken; // descarta a lista que ainda estava carregando
+    updateControls();
+    loadList();
+  }
+
+  function togglePlatform(id) {
+    const ids = selected();
+    const next = ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id];
+    if (filters.plataformas) apply({ plataformas: next.length ? next : null });
+    else {
+      platformStore.save(next);
+      apply({});
+    }
+  }
+
+  async function loadPlatforms() {
+    try {
+      platformList ??= tmdb.platforms().then(({ results }) => choosePlatforms(results));
+      const list = await platformList;
+      if (!platformsRoot.isConnected) return;
+      const ids = selected();
+      const isMain = (item) => FEATURED.includes(item.id) || ids.includes(item.id);
+      const main = list.filter(isMain);
+      const others = list.filter((item) => !isMain(item));
+      platformsRoot.innerHTML = main.map((item) => platformMarkup(item, ids.includes(item.id))).join('');
+      moreButton.hidden = !others.length;
+      moreButton.textContent = `Ver mais ${others.length} plataformas`;
+      moreButton.addEventListener('click', () => {
+        const count = platformsRoot.children.length;
+        platformsRoot.insertAdjacentHTML('beforeend', others.map((item) => platformMarkup(item, selected().includes(item.id))).join(''));
+        moreButton.hidden = true;
+        platformsRoot.children[count].querySelector('button').focus();
+      }, { once: true });
+    } catch (error) {
+      console.error(error);
+      platformList = undefined; // tenta de novo na próxima visita à tela
+      if (platformsRoot.isConnected) platformsRoot.innerHTML = '<li class="platforms-error">Não foi possível carregar as plataformas agora. Os filtros abaixo continuam funcionando.</li>';
+    }
+  }
+
+  form.addEventListener('change', () => {
+    const data = Object.fromEntries(new FormData(form));
+    apply({ genero: data.genero, ano: data.ano, nota: data.nota, duracao: data.duracao, ordem: data.ordem, gratis: data.gratis === '1' });
+  });
+  form.addEventListener('submit', (event) => event.preventDefault());
+  form.addEventListener('click', async (event) => {
+    if (event.target.closest('[data-clear]')) {
+      ['genero', 'ano', 'nota', 'duracao'].forEach((name) => { form[name].value = ''; });
+      form.gratis.checked = false;
+      apply({ genero: '', ano: '', nota: '', duracao: '', gratis: false });
+      form.gratis.focus();
+    }
+    if (event.target.closest('[data-share-list]')) {
+      const platforms = selected();
+      const hash = filtersHash({ ...filters, plataformas: platforms.length ? platforms : null });
+      announceShare(await shareLink({ title: 'Lista de filmes no Sessão', url: `${location.origin}${location.pathname}${hash}` }), 'Link da lista copiado.');
+    }
+  });
+  view.querySelector('.discover-band').addEventListener('click', (event) => {
+    const button = event.target.closest('[data-platform]');
+    if (button) togglePlatform(Number(button.dataset.platform));
+    if (event.target.closest('[data-use-mine]')) {
+      apply({ plataformas: null });
+      platformsRoot.querySelector('button')?.focus();
+    }
+  });
+
+  updateControls();
+  loadPlatforms();
+  loadList();
+}
+
+// Logos das plataformas marcadas, buscados só para os cartões que aparecem na tela.
+function showCardPlatforms(root, platforms) {
+  const slots = root.querySelectorAll('[data-platforms]:not([data-watched])');
+  const observer = new IntersectionObserver((entries) => {
+    entries.filter((entry) => entry.isIntersecting).forEach(({ target }) => {
+      observer.unobserve(target);
+      fillCardPlatforms(target, platforms);
+    });
+  }, { rootMargin: '200px' });
+  slots.forEach((slot) => {
+    slot.dataset.watched = '';
+    observer.observe(slot);
+  });
+}
+
+async function fillCardPlatforms(slot, platforms) {
+  const id = Number(slot.dataset.platforms);
+  if (!providerCache.has(id)) providerCache.set(id, tmdb.watchProviders(id));
+  try {
+    const { free, providers } = matchPlatforms(groupProviders(await providerCache.get(id)), platforms);
+    slot.innerHTML = providers.slice(0, 4).map((provider) =>
+      `<img src="${imageUrl(provider.logo, 'w92')}" alt="${escapeHtml(provider.name)}" title="${escapeHtml(provider.name)}">`).join('');
+    if (free && !slot.parentElement.querySelector('.free-badge')) slot.insertAdjacentHTML('afterend', freeBadge);
+  } catch {
+    providerCache.delete(id); // o cartão continua útil sem os logos
+  }
 }
 
 function renderFavorites() {
@@ -238,9 +461,9 @@ function renderFavorites() {
           ${currentUid ? '' : ' <a href="#/entrar">Entre na sua conta</a> para ver seus favoritos em qualquer aparelho.'}</p>
       </header>
       ${list.length
-        ? `<ul class="grid">${list.map(cardMarkup).join('')}</ul>`
+        ? `<ul class="grid">${list.map((movie) => cardMarkup(movie)).join('')}</ul>`
         : `<div class="status"><p>Você ainda não salvou nenhum filme. Toque no coração de um pôster para guardá-lo aqui.</p>
-           <a class="btn" href="#/">Ver filmes em alta</a></div>`}
+           <a class="btn" href="#/">Descobrir filmes</a></div>`}
     </section>`;
 }
 
@@ -324,7 +547,7 @@ async function renderDetail(id, token) {
       ${recommendations.length ? `
         <section class="detail-section">
           <h2>Quem gostou também viu</h2>
-          <ul class="grid">${recommendations.map(cardMarkup).join('')}</ul>
+          <ul class="grid">${recommendations.map((movie) => cardMarkup(movie)).join('')}</ul>
         </section>` : ''}
     </article>`;
 }
@@ -336,8 +559,9 @@ async function loadGenres() {
     ({ genres } = await tmdb.genres());
     genreBar.innerHTML = `<ul>${genres.map((genre) =>
       `<li><a class="chip" href="#/genero/${genre.id}">${escapeHtml(genre.name)}</a></li>`).join('')}</ul>`;
-    genreBar.hidden = false;
+    genreBar.hidden = isDiscover();
     markActiveLinks();
+    view.dispatchEvent(new Event('genres-loaded'));
   } catch (error) {
     console.error(error); // sem gêneros o resto do app continua funcionando
   }
@@ -346,12 +570,17 @@ async function loadGenres() {
 /* ---------- Rotas ---------- */
 
 function currentRoute() {
-  const [name = '', param = ''] = location.hash.replace(/^#\/?/, '').split('/');
-  return { name, param: decodeURIComponent(param) };
+  const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
+  const [name = '', param = ''] = path.split('/');
+  return { name, param: decodeURIComponent(param), query };
 }
 
+// A página inicial é a tela Descobrir; uma rota desconhecida também cai nela.
+const KNOWN_ROUTES = new Set(['filme', 'favoritos', 'busca', 'genero', ...ACCOUNT_ROUTES, ...Object.keys(LISTS)]);
+const isDiscover = () => !KNOWN_ROUTES.has(currentRoute().name);
+
 function markActiveLinks() {
-  const hash = location.hash || '#/';
+  const hash = isDiscover() ? '#/' : location.hash;
   document.querySelectorAll('.main-nav a, .genres a').forEach((link) => {
     const active = link.getAttribute('href') === hash;
     if (active) link.setAttribute('aria-current', 'page');
@@ -361,9 +590,10 @@ function markActiveLinks() {
 
 function route() {
   const token = ++routeToken;
-  const { name, param } = currentRoute();
+  const { name, param, query } = currentRoute();
   document.title = 'Sessão · Catálogo de filmes';
   markActiveLinks();
+  genreBar.hidden = isDiscover() || !genres.length; // a tela Descobrir tem o próprio filtro de gênero
   if (name !== 'busca') searchInput.value = '';
   if (!ACCOUNT_ROUTES.has(name)) lastContentHash = location.hash || '#/';
 
@@ -388,7 +618,8 @@ function route() {
       load: (page) => tmdb.byGenre(param, page),
     }, token);
   } else {
-    renderList(LISTS[name] || LISTS[''], token);
+    if (Object.hasOwn(LISTS, name)) renderList(LISTS[name], token);
+    else renderDiscover(query, token);
   }
 
   window.scrollTo({ top: 0 });
@@ -505,10 +736,13 @@ document.addEventListener('click', async (event) => {
   const movie = movieCache.get(Number(button.dataset.share));
   if (!movie) return;
   const url = `${location.origin}${location.pathname}#/filme/${movie.id}`;
-  const result = await shareLink({ title: movie.title, url });
-  if (result === 'copied') showToast('Link do filme copiado.');
-  if (result === 'failed') showToast('Não foi possível copiar o link. Copie o endereço na barra do navegador.');
+  announceShare(await shareLink({ title: movie.title, url }), 'Link do filme copiado.');
 });
+
+function announceShare(result, copiedMessage) {
+  if (result === 'copied') showToast(copiedMessage);
+  if (result === 'failed') showToast('Não foi possível copiar o link. Copie o endereço na barra do navegador.');
+}
 
 searchForm.addEventListener('submit', (event) => {
   event.preventDefault();

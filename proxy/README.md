@@ -4,7 +4,7 @@ Pequeno serviço na Cloudflare que guarda a chave do TMDB em segredo. O site ped
 
 - Aceita só as consultas que o site usa e só a partir dos endereços listados em `ORIGINS`.
 - Guarda as respostas por 1 a 24 horas. O cabeçalho `X-Cache` mostra se a resposta veio do cache (`HIT`) ou do TMDB (`MISS`).
-- Limita cada IP a cerca de 120 consultas por minuto.
+- Limita cada IP a cerca de 300 consultas por minuto.
 
 ## Publicar
 

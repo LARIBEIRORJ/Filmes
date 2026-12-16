@@ -27,8 +27,8 @@ As notas de impacto são estimativas: o site ainda não mede o uso. O item 12 re
 | 07 | [Impedir que um pull request cancele o deploy](1-ganhos-rapidos.md#07-impedir-que-um-pull-request-cancele-o-deploy) (feito) | Infraestrutura | 2 | 1 | **2,0** | 1 |
 | 08 | [Voltar para o mesmo ponto da lista](2-apostas-principais.md#08-voltar-para-o-mesmo-ponto-da-lista) | Produto | 4 | 2 | **2,0** | 2 |
 | 09 | [Acabar com a chave do TMDB por visitante](2-apostas-principais.md#09-acabar-com-a-chave-do-tmdb-por-visitante) (feito) | Produto | 5 | 3 | **1,7** | 2 |
-| 10 | [Filtros combinados](2-apostas-principais.md#10-filtros-combinados) | Produto | 5 | 3 | **1,7** | 2 |
-| 11 | [Minhas plataformas](2-apostas-principais.md#11-minhas-plataformas) | Produto | 4 | 2 | **2,0** | 2 |
+| 10 | [Filtros combinados](2-apostas-principais.md#10-filtros-combinados) (feito) | Produto | 5 | 3 | **1,7** | 2 |
+| 11 | [Minhas plataformas](2-apostas-principais.md#11-minhas-plataformas) (feito) | Produto | 4 | 2 | **2,0** | 2 |
 | 12 | [Medir o uso do site](2-apostas-principais.md#12-medir-o-uso-do-site) | Dados | 3 | 2 | **1,5** | 2 |
 | 13 | [Política de segurança de conteúdo (CSP)](2-apostas-principais.md#13-política-de-segurança-de-conteúdo-csp) | Segurança | 3 | 2 | **1,5** | 2 |
 | 14 | [Testar e publicar as regras automaticamente](3-evolucao.md#14-testar-e-publicar-as-regras-automaticamente) | Segurança | 4 | 3 | **1,3** | 3 |
@@ -43,7 +43,8 @@ O item 11 aparece depois do 10, apesar do ROI maior, porque depende dele.
 
 1. **Fase 1.** Concluída em 15/12/2026.
 2. **Item 09.** Feito em 15/12/2026. O site abre direto no catálogo.
-3. **Item 08**, porque voltar de um filme para a lista é o gesto mais comum. Depois, o **item 12**, para as próximas escolhas partirem de dados reais.
+3. **Itens 10 e 11.** Feitos em 15/12/2026, juntos, na tela Descobrir.
+4. **Item 08**, porque voltar de um filme para a lista é o gesto mais comum. Depois, o **item 12**, para as próximas escolhas partirem de dados reais.
 
 ## Fases
 
