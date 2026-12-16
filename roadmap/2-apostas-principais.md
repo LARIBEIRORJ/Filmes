@@ -4,17 +4,17 @@ As melhorias que mais mudam a experiência de quem usa o site. [Voltar ao rankin
 
 ## 08. Voltar para o mesmo ponto da lista
 
-**Impacto 4 · Esforço 2 · ROI 2,0**
+**Impacto 4 · Esforço 2 · ROI 2,0 · Feito em 15/12/2026**
 
-**Problema.** Toda troca de tela recarrega a lista da página 1 e rola para o topo ([app.js, linha 429](../js/app.js#L429)). Quem carrega quatro páginas, abre um filme e volta perde o lugar. Abrir e voltar é o gesto mais comum em um catálogo.
+**Problema.** Toda troca de tela recarregava a lista da página 1 e rolava para o topo. Quem carregava quatro páginas, abria um filme e voltava perdia o lugar.
 
-**O que fazer**
+**O que foi feito**
 
-- Guardar em memória, por entrada do histórico, os filmes carregados, a próxima página e a posição da rolagem.
-- Restaurar esse estado só ao voltar ou avançar. Um clique no menu continua abrindo a lista do início.
-- Aproveitar para tratar endereços malformados: `#/busca/100%` causa um erro em `decodeURIComponent` e deixa a tela vazia ([app.js, linha 385](../js/app.js#L385)).
+- O site guarda em memória as últimas 20 telas, uma por entrada do histórico: filmes carregados, filtros, próxima página e rolagem ([screens.js](../js/screens.js)).
+- Voltar ou avançar repõe a tela sem consultar a lista de novo no TMDB. Um clique no menu continua abrindo a lista do início.
+- Endereços malformados, como `#/busca/100%`, abrem normalmente.
 
-**Pronto quando** a pessoa voltar de um filme da quarta página e encontrar a lista onde a deixou, sem nova chamada ao TMDB.
+**Limite.** A memória se perde ao recarregar a página.
 
 ## 09. Acabar com a chave do TMDB por visitante
 
@@ -86,7 +86,7 @@ As melhorias que mais mudam a experiência de quem usa o site. [Voltar ao rankin
 
 **O que fazer**
 
-- Trocar os dois `onerror` escritos no HTML ([linha 95](../js/app.js#L95) e [linha 279](../js/app.js#L279) do app.js) por um ouvinte no JavaScript.
+- Trocar os dois `onerror` escritos no HTML ([linha 113](../js/app.js#L113) e [linha 507](../js/app.js#L507) do app.js) por um ouvinte no JavaScript.
 - Adicionar a política em uma etiqueta `<meta>`, já que o GitHub Pages não permite configurar cabeçalhos.
 - Liberar só as origens usadas: TMDB, Firebase, login do Google e Google Fonts.
 

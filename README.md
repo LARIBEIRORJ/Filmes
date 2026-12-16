@@ -43,6 +43,7 @@ O visual parte da sala de cinema: o fundo cinza-prata lembra a tela de projeçã
 - Contas de usuário com Firebase Authentication: cadastro e login por e-mail e senha ou Google, botão para mostrar a senha, recuperação de senha por e-mail, confirmação de e-mail, troca de senha e exclusão da própria conta
 - Painel de administração: lista, busca e filtros de usuários, promoção a administrador e bloqueio de contas, com regras de segurança no Firestore
 - Paginação com "Carregar mais filmes"
+- Voltar de um filme reabre a lista no mesmo ponto, com os filmes já carregados
 - Botão para compartilhar o filme pelo menu do aparelho ou copiando o link
 - URLs compartilháveis (`#/filme/603`, `#/busca/matrix`, `#/genero/28`, `#/descobrir?genero=35&nota=7`)
 - Conteúdo em português (`language=pt-BR`)
@@ -131,6 +132,7 @@ Para usar com o seu próprio projeto:
 │   ├── validation.js     # validação dos formulários e mensagens de erro em português
 │   ├── users.js          # filtros e formatação usados no painel
 │   ├── ui.js             # avisos rápidos na tela
+│   ├── screens.js        # endereço das telas e memória das já visitadas
 │   └── share.js          # compartilhar ou copiar o link de um filme
 ├── proxy/                # intermediário que guarda a chave do TMDB (Cloudflare Workers)
 ├── firestore.rules       # regras de segurança do banco

@@ -2,6 +2,7 @@ import { tmdb, imageUrl } from './api.js';
 import { createFavorites, createMemoryFavorites, mergeFavorites } from './favorites.js';
 import { showToast } from './ui.js';
 import { shareLink } from './share.js';
+import { parseRoute, createScreens } from './screens.js';
 import {
   escapeHtml, releaseYear, formatRating, formatRuntime, formatDate,
   brazilianCertification, pickTrailer, groupProviders,
@@ -34,6 +35,10 @@ const platformStore = createPlatformStore();
 let platformList; // promessa com as plataformas do Brasil, buscada uma vez
 const providerCache = new Map(); // id do filme -> promessa com onde assistir
 let routeToken = 0; // descarta respostas de rotas que o usuário já deixou
+const screens = createScreens(); // telas visitadas, para voltar ao mesmo ponto
+let currentKey; // entrada do histórico que está na tela
+let currentHash;
+let keptScreen = null; // { usesPlatforms } quando a tela atual pode ser guardada; null = desenhar de novo ao voltar
 
 const LISTS = {
   'em-alta': { title: 'Em alta nesta semana', load: (page) => tmdb.trending(page), hero: true },
@@ -177,10 +182,12 @@ function watchMarkup(groups, movie) {
 
 // split: filmes ainda não lançados vão para um bloco separado, abaixo dos lançados.
 // root: onde desenhar; a tela Descobrir usa só a parte de baixo, com título h2.
-// onPage: chamado com os filmes de cada página já desenhada.
+// onPage: recebe a grade depois que cada página é desenhada.
+// A lista só escreve nos próprios elementos: se a pessoa sair antes da resposta,
+// a página termina de carregar na tela guardada.
 function renderList({
   title, subtitle = '', load, hero = false, split = true, emptyMessage, card = {}, onPage,
-}, token, root = view) {
+}, root = view) {
   const heading = root === view ? 'h1' : 'h2';
   root.innerHTML = `
     <div id="hero-slot"></div>
@@ -202,14 +209,15 @@ function renderList({
   const grid = root.querySelector('#grid');
   const upcomingGrid = root.querySelector('#grid-upcoming');
   const more = root.querySelector('#more');
+  const heroSlot = root.querySelector('#hero-slot');
+  const upcomingBlock = root.querySelector('#upcoming');
+  const releasedTitle = root.querySelector('#released-title');
   let page = 1;
 
   async function loadPage() {
     more.innerHTML = statusMarkup('Carregando filmes…');
     try {
       const data = await load(page);
-      if (token !== routeToken) return;
-
       const today = localIsoDate();
       const { released, upcoming } = split
         ? splitByRelease(data.results, today)
@@ -219,7 +227,7 @@ function renderList({
         // Prefere destacar um filme que já dá para assistir.
         const featured = released.find((movie) => movie.backdrop_path)
           || data.results.find((movie) => movie.backdrop_path);
-        if (featured) root.querySelector('#hero-slot').innerHTML = heroMarkup(featured);
+        if (featured) heroSlot.innerHTML = heroMarkup(featured);
       }
       if (page === 1 && !data.results.length) {
         more.innerHTML = statusMarkup(emptyMessage || 'Nenhum filme nesta lista por enquanto.');
@@ -229,15 +237,14 @@ function renderList({
       grid.insertAdjacentHTML('beforeend', released.map((movie) => cardMarkup(movie, card)).join(''));
       upcomingGrid.insertAdjacentHTML('beforeend', upcoming.map((movie) => cardMarkup(movie, card)).join(''));
       const hasUpcoming = upcomingGrid.children.length > 0;
-      root.querySelector('#upcoming').hidden = !hasUpcoming;
+      upcomingBlock.hidden = !hasUpcoming;
       // O título "Já lançados" só faz sentido quando existem os dois blocos.
-      root.querySelector('#released-title').hidden = !(hasUpcoming && grid.children.length);
+      releasedTitle.hidden = !(hasUpcoming && grid.children.length);
       const hasMore = page < Math.min(data.total_pages, MAX_PAGES);
       more.innerHTML = hasMore ? '<button class="btn" type="button" data-more>Carregar mais filmes</button>' : '';
       page += 1;
-      onPage?.();
+      onPage?.(grid);
     } catch (error) {
-      if (token !== routeToken) return;
       more.innerHTML = statusMarkup(error.message, { retry: true });
     }
   }
@@ -277,9 +284,8 @@ function platformMarkup(platform, on) {
     <span>${escapeHtml(platform.name)}</span><small>${on ? 'Marcada' : 'Adicionar'}</small></button></li>`;
 }
 
-function renderDiscover(query, token) {
+function renderDiscover(query) {
   let filters = parseFilters(query);
-  let listToken = token;
   // Num link compartilhado valem as plataformas do link, sem mexer nas da pessoa.
   const selected = () => filters.plataformas ?? platformStore.all();
   const years = yearOptions(filters.ano);
@@ -312,7 +318,6 @@ function renderDiscover(query, token) {
 
   // O gênero do link pode chegar antes da lista de gêneros.
   if (!genres.length) view.addEventListener('genres-loaded', () => {
-    if (!form.isConnected) return;
     form.genero.innerHTML = option('', 'Todos', filters.genero) + genreOptions().map(([value, text]) => option(value, text, filters.genero)).join('');
   }, { once: true });
 
@@ -341,16 +346,16 @@ function renderDiscover(query, token) {
       load: (page) => tmdb.discover(params, page),
       split: false,
       card: { platforms: platforms.length > 0, free: filters.gratis },
-      onPage: () => showCardPlatforms(listRoot, platforms),
+      onPage: (grid) => showCardPlatforms(grid, platforms),
       emptyMessage: 'Nenhum filme com essa combinação. Tire um filtro ou marque mais plataformas.',
-    }, listToken, listRoot);
+    }, listRoot);
   }
 
   function apply(changes) {
     filters = { ...filters, ...changes };
-    history.replaceState(null, '', filtersHash(filters));
+    history.replaceState(history.state, '', filtersHash(filters));
+    currentHash = location.hash;
     lastContentHash = location.hash;
-    listToken = ++routeToken; // descarta a lista que ainda estava carregando
     updateControls();
     loadList();
   }
@@ -361,6 +366,7 @@ function renderDiscover(query, token) {
     if (filters.plataformas) apply({ plataformas: next.length ? next : null });
     else {
       platformStore.save(next);
+      screens.forget((screen) => screen.usesPlatforms); // mostram as plataformas antigas
       apply({});
     }
   }
@@ -369,7 +375,6 @@ function renderDiscover(query, token) {
     try {
       platformList ??= tmdb.platforms().then(({ results }) => choosePlatforms(results));
       const list = await platformList;
-      if (!platformsRoot.isConnected) return;
       const ids = selected();
       const isMain = (item) => FEATURED.includes(item.id) || ids.includes(item.id);
       const main = list.filter(isMain);
@@ -386,7 +391,7 @@ function renderDiscover(query, token) {
     } catch (error) {
       console.error(error);
       platformList = undefined; // tenta de novo na próxima visita à tela
-      if (platformsRoot.isConnected) platformsRoot.innerHTML = '<li class="platforms-error">Não foi possível carregar as plataformas agora. Os filtros abaixo continuam funcionando.</li>';
+      platformsRoot.innerHTML = '<li class="platforms-error">Não foi possível carregar as plataformas agora. Os filtros abaixo continuam funcionando.</li>';
     }
   }
 
@@ -550,6 +555,7 @@ async function renderDetail(id, token) {
           <ul class="grid">${recommendations.map((movie) => cardMarkup(movie)).join('')}</ul>
         </section>` : ''}
     </article>`;
+  keptScreen = { usesPlatforms: true };
 }
 
 /* ---------- Gêneros ---------- */
@@ -569,11 +575,7 @@ async function loadGenres() {
 
 /* ---------- Rotas ---------- */
 
-function currentRoute() {
-  const [path, query = ''] = location.hash.replace(/^#\/?/, '').split('?');
-  const [name = '', param = ''] = path.split('/');
-  return { name, param: decodeURIComponent(param), query };
-}
+const currentRoute = () => parseRoute(location.hash);
 
 // A página inicial é a tela Descobrir; uma rota desconhecida também cai nela.
 const KNOWN_ROUTES = new Set(['filme', 'favoritos', 'busca', 'genero', ...ACCOUNT_ROUTES, ...Object.keys(LISTS)]);
@@ -588,41 +590,104 @@ function markActiveLinks() {
   });
 }
 
+/* ---------- Voltar para o mesmo ponto ---------- */
+
+// O navegador mudaria a rolagem antes de a tela voltar; aqui ela é reposta à mão.
+history.scrollRestoration = 'manual';
+
+// A chave fica na entrada do histórico: um link cria uma entrada sem chave, e voltar
+// encontra a chave de antes. O horário evita repetir chaves depois de recarregar.
+const newKey = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const markEntry = (key) => history.replaceState({ ...history.state, key }, '');
+
+function leaveScreen() {
+  const { scrollY } = window;
+  if (!keptScreen) {
+    screens.save(currentKey, { scrollY });
+    return;
+  }
+  const focused = view.contains(document.activeElement) ? document.activeElement : null;
+  screens.save(currentKey, {
+    ...keptScreen, scrollY, focused, title: document.title, nodes: [...view.childNodes],
+  });
+  view.replaceChildren();
+}
+
+function restoreScreen({ nodes, title, focused, usesPlatforms }) {
+  view.replaceChildren(...nodes);
+  document.title = title;
+  keptScreen = { usesPlatforms };
+  syncFavoriteButtons(); // os favoritos podem ter mudado em outra tela
+  focused?.focus({ preventScroll: true });
+}
+
+// O navegador pode avisar a mesma mudança por popstate e hashchange. O popstate também
+// cobre duas entradas vizinhas com o mesmo endereço, como a mesma busca na tela Descobrir.
+function navigate() {
+  const key = history.state?.key;
+  if (key && key === currentKey) return;
+  // Um link para a tela que já está aberta troca a entrada do histórico e apaga a chave.
+  if (!key && location.hash === currentHash) markEntry(currentKey);
+  else route();
+}
+
+/* ---------- Troca de tela ---------- */
+
 function route() {
+  const key = history.state?.key;
+  const leaving = currentKey !== undefined && key !== currentKey; // falso ao redesenhar a mesma tela
+  if (leaving) leaveScreen();
+  const saved = leaving ? screens.take(key) : undefined;
+  currentKey = key ?? newKey();
+  currentHash = location.hash;
+  if (!key) markEntry(currentKey);
+
   const token = ++routeToken;
   const { name, param, query } = currentRoute();
   document.title = 'Sessão · Catálogo de filmes';
   markActiveLinks();
   genreBar.hidden = isDiscover() || !genres.length; // a tela Descobrir tem o próprio filtro de gênero
-  if (name !== 'busca') searchInput.value = '';
+  searchInput.value = name === 'busca' ? param : '';
   if (!ACCOUNT_ROUTES.has(name)) lastContentHash = location.hash || '#/';
 
+  if (saved?.nodes) restoreScreen(saved);
+  else renderRoute({ name, param, query }, token);
+
+  // Sem a tela guardada, só os favoritos já estão completos neste momento.
+  const top = saved?.nodes || name === 'favoritos' ? saved?.scrollY ?? 0 : 0;
+  window.scrollTo({ top, behavior: 'instant' });
+}
+
+function renderRoute({ name, param, query }, token) {
+  keptScreen = null;
   if (ACCOUNT_ROUTES.has(name)) {
     renderAccount(name, token);
   } else if (name === 'filme' && /^\d+$/.test(param)) {
-    renderDetail(Number(param), token);
+    renderDetail(Number(param), token); // passa a ser guardada quando termina de carregar
   } else if (name === 'favoritos') {
     renderFavorites();
   } else if (name === 'busca' && param) {
-    searchInput.value = param;
+    keptScreen = { usesPlatforms: false };
     renderList({
       title: `Resultados para “${param}”`,
       load: (page) => tmdb.search(param, page),
       emptyMessage: `Nenhum filme encontrado para “${param}”. Confira a grafia ou tente o título original.`,
-    }, token);
+    });
   } else if (name === 'genero' && param) {
     const genre = genres.find((item) => String(item.id) === param);
+    keptScreen = { usesPlatforms: false };
     renderList({
       title: genre ? `Filmes de ${genre.name.toLowerCase()}` : 'Filmes por gênero',
       subtitle: 'Ordenados por popularidade.',
       load: (page) => tmdb.byGenre(param, page),
-    }, token);
+    });
+  } else if (Object.hasOwn(LISTS, name)) {
+    keptScreen = { usesPlatforms: false };
+    renderList(LISTS[name]);
   } else {
-    if (Object.hasOwn(LISTS, name)) renderList(LISTS[name], token);
-    else renderDiscover(query, token);
+    keptScreen = { usesPlatforms: true };
+    renderDiscover(query);
   }
-
-  window.scrollTo({ top: 0 });
 }
 
 async function renderAccount(name, token) {
@@ -756,7 +821,8 @@ searchForm.addEventListener('submit', (event) => {
 localStorage.removeItem('sessao:tmdb-chave');
 
 initAccount();
-window.addEventListener('hashchange', route);
+window.addEventListener('popstate', navigate);
+window.addEventListener('hashchange', navigate);
 route();
 loadGenres().then(() => {
   // O título da página de gênero depende da lista de gêneros.

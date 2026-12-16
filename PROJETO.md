@@ -4,7 +4,7 @@ O Sessão é um site de catálogo de filmes em português, feito com HTML, CSS e
 
 - **Site:** [laribeirorj.github.io/Filmes](https://laribeirorj.github.io/Filmes/)
 - **Repositório:** [github.com/LARIBEIRORJ/Filmes](https://github.com/LARIBEIRORJ/Filmes)
-- **Situação em 15/12/2026:** versão 1.0.0, com 73 testes automatizados passando
+- **Situação em 15/12/2026:** versão 1.0.0, com 78 testes automatizados passando
 
 Este documento explica o que o projeto faz e como funciona por dentro. Para instalar, configurar as chaves e publicar, siga o [README](README.md).
 
@@ -83,6 +83,7 @@ flowchart LR
 | `js/validation.js` | Validação de formulários e mensagens de erro em português |
 | `js/users.js` | Filtros e textos usados no perfil e no painel |
 | `js/ui.js` | Avisos rápidos na tela |
+| `js/screens.js` | Leitura do endereço e memória das telas visitadas |
 | `js/share.js` | Compartilhar ou copiar o link de um filme |
 | `css/styles.css` | Tema, layout e responsividade |
 | `img/` | Ícones, imagem da prévia de link e logo do TMDB |
@@ -94,7 +95,9 @@ flowchart LR
 
 - As listas carregam uma página por vez, com o botão "Carregar mais filmes".
 - Filmes ainda não lançados ficam em um bloco separado, com a data de estreia no pôster.
-- Se a pessoa troca de tela antes de a resposta chegar, a resposta antiga é descartada.
+- Voltar ou avançar repõe a tela como estava, com filmes, filtros e rolagem, sem consultar a lista de novo. As últimas 20 telas ficam em memória e se perdem ao recarregar a página.
+- Se a pessoa sai de uma lista antes de a resposta chegar, ela termina de carregar na tela guardada. Na página do filme, a resposta antiga é descartada.
+- Mudar as plataformas marcadas descarta as telas guardadas que dependem delas: a Descobrir e as páginas de filme.
 - O intermediário guarda as respostas por 1 a 24 horas, então uma mudança no TMDB pode demorar a aparecer.
 
 ### Descobrir
@@ -194,6 +197,7 @@ Ideias ainda não planejadas nem iniciadas:
 | 15/12/2026 | Compartilhamento de filmes, prévia de link, ícone e logo do TMDB |
 | 15/12/2026 | Catálogo sem chave por visitante, com intermediário na Cloudflare |
 | 15/12/2026 | Tela Descobrir, com plataformas da pessoa e filtros combinados |
+| 15/12/2026 | Voltar de um filme para o mesmo ponto da lista |
 
 ## Créditos
 

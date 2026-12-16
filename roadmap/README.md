@@ -25,7 +25,7 @@ As notas de impacto são estimativas: o site ainda não mede o uso. O item 12 re
 | 05 | [Botão de compartilhar filme](1-ganhos-rapidos.md#05-botão-de-compartilhar-filme) (feito) | Produto | 2 | 1 | **2,0** | 1 |
 | 06 | [Desfazer o favorito quando a gravação falha](1-ganhos-rapidos.md#06-desfazer-o-favorito-quando-a-gravação-falha) (feito) | Correção | 2 | 1 | **2,0** | 1 |
 | 07 | [Impedir que um pull request cancele o deploy](1-ganhos-rapidos.md#07-impedir-que-um-pull-request-cancele-o-deploy) (feito) | Infraestrutura | 2 | 1 | **2,0** | 1 |
-| 08 | [Voltar para o mesmo ponto da lista](2-apostas-principais.md#08-voltar-para-o-mesmo-ponto-da-lista) | Produto | 4 | 2 | **2,0** | 2 |
+| 08 | [Voltar para o mesmo ponto da lista](2-apostas-principais.md#08-voltar-para-o-mesmo-ponto-da-lista) (feito) | Produto | 4 | 2 | **2,0** | 2 |
 | 09 | [Acabar com a chave do TMDB por visitante](2-apostas-principais.md#09-acabar-com-a-chave-do-tmdb-por-visitante) (feito) | Produto | 5 | 3 | **1,7** | 2 |
 | 10 | [Filtros combinados](2-apostas-principais.md#10-filtros-combinados) (feito) | Produto | 5 | 3 | **1,7** | 2 |
 | 11 | [Minhas plataformas](2-apostas-principais.md#11-minhas-plataformas) (feito) | Produto | 4 | 2 | **2,0** | 2 |
@@ -44,7 +44,8 @@ O item 11 aparece depois do 10, apesar do ROI maior, porque depende dele.
 1. **Fase 1.** Concluída em 15/12/2026.
 2. **Item 09.** Feito em 15/12/2026. O site abre direto no catálogo.
 3. **Itens 10 e 11.** Feitos em 15/12/2026, juntos, na tela Descobrir.
-4. **Item 08**, porque voltar de um filme para a lista é o gesto mais comum. Depois, o **item 12**, para as próximas escolhas partirem de dados reais.
+4. **Item 08.** Feito em 15/12/2026. Voltar de um filme mantém o lugar na lista.
+5. **Item 12**, para as próximas escolhas partirem de dados reais.
 
 ## Fases
 
